@@ -12,6 +12,8 @@ const schema = z
     MONGO_URI: z.string().min(1),
     JWT_SECRET: z.string().min(32),
     APP_URL: z.url().transform((url) => url.replace(/\/$/, '')),
+    // Serves the built client from this folder. On AWS CloudFront does that instead.
+    CLIENT_DIR: optional(z.string()),
     TRUST_PROXY_HOPS: withDefault(z.coerce.number().int().min(0), 0),
     REDIS_URL: optional(z.string()),
     AWS_REGION: optional(z.string()),
@@ -33,7 +35,9 @@ const schema = z
   });
 
 function loadEnv() {
-  const result = schema.safeParse(process.env);
+  // Render tells every service its public address.
+  const APP_URL = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL;
+  const result = schema.safeParse({ ...process.env, APP_URL });
   if (!result.success) {
     // Names and reasons only: values may be secrets.
     const problems = result.error.issues.map((issue) => `  ${issue.path.join('.')}: ${issue.message}`);

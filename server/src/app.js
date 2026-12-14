@@ -7,12 +7,13 @@ const env = require('./config/env');
 const logger = require('./config/logger');
 const redis = require('./config/redis');
 const { apiLimiter } = require('./middleware/rateLimit');
+const { client, clientHeaders } = require('./middleware/client');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
 function createApp({ isShuttingDown = () => false } = {}) {
   const app = express();
   app.set('trust proxy', env.TRUST_PROXY_HOPS);
-  app.use(helmet());
+  app.use(env.CLIENT_DIR ? clientHeaders() : helmet());
   app.use(
     pinoHttp({
       logger,
@@ -60,6 +61,7 @@ function createApp({ isShuttingDown = () => false } = {}) {
     res.set('cache-control', 'no-store');
     next();
   }, api);
+  if (env.CLIENT_DIR) app.use(client(env.CLIENT_DIR));
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

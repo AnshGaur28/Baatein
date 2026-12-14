@@ -50,6 +50,21 @@ Create the first admin, then sign in at `/login`:
 docker compose exec server node scripts/setAdminPassword.js you@example.com
 ```
 
+### Put it online for free
+
+[render.yaml](render.yaml) runs the whole app as one free service on [Render](https://render.com/docs/free), with a free MongoDB Atlas database.
+
+1. In Atlas, create a free cluster and a database user, and allow access from everywhere (`0.0.0.0/0`), because free services have no fixed address.
+2. In Render, choose New, Blueprint, and pick this repository.
+3. Fill in what it asks for: `MONGO_URI` with the address from Atlas, and the email address and password of the first admin.
+
+Every push to `main` is then released once its checks pass. Good to know:
+
+- The service sleeps after 15 minutes without visitors, and the next visit takes about a minute.
+- Emails are only written to the log. Invitations can be copied as a link.
+- Files from chats are lost when the service restarts. Set `AWS_REGION` and `UPLOADS_BUCKET` to keep them in S3.
+- One service is the limit. For more, use AWS.
+
 ### For development
 
 You need Node 22 or newer and MongoDB 7 or newer. `docker compose up -d mongo redis` starts the databases only.

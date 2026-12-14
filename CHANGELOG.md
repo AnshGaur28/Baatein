@@ -20,6 +20,7 @@ A new version of the whole app. It needs a database migration, see [Update from 
 - Several servers side by side, connected through Redis.
 - Health checks, structured logs, rate limits and a clean shutdown.
 - Docker images, a compose file, CI, a deploy workflow and Terraform for AWS.
+- The server can serve the client itself, and `render.yaml` runs everything as one free service.
 
 ### Changed
 
