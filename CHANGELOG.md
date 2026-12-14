@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to this project are written down here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [2.0.0] - 2026-12-15
+
+A new version of the whole app. It needs a database migration, see [Update from version 1](README.md#update-from-version-1).
+
+### Added
+
+- Conversations that are kept, with search, ratings, internal notes, transfers and saved replies.
+- Sign-up with email confirmation, password reset, and login with Google and X.
+- An agent role, invites by email, and an admin area with numbers, team and settings.
+- Files from chats in S3, or on the local disk during development.
+- Notifications in the app, on the desktop and by email.
+- Messages written while offline are sent once the connection is back.
+- Read receipts, typing indicators and online status.
+- Several servers side by side, connected through Redis.
+- Health checks, structured logs, rate limits and a clean shutdown.
+- Docker images, a compose file, CI, a deploy workflow and Terraform for AWS.
+
+### Changed
+
+- **Breaking:** the API lives under `/api/v1` and the socket events have new names.
+- **Breaking:** customers have accounts with a password. The role `client` is now `customer`.
+- **Breaking:** the server reads `MONGO_URI`, `JWT_SECRET` and `APP_URL`, and does not start without them.
+- The client was rebuilt with Tailwind CSS and replaces Chakra UI.
+
+### Removed
+
+- Chat rooms and the messages stored on users. Old messages stay in the database but are not shown.
+
+### Fixed
+
+- Any password was accepted on login.
+- A login with an unknown user name stopped the server.
+- Tokens contained the hash of the password.
+- Anybody could sign up as an admin.
+
+## [1.0.0] - 2024-05-07
+
+- First version: chat rooms between customers and admins, with file upload.
