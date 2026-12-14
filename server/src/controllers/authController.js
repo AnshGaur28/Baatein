@@ -6,24 +6,26 @@ const authController = async (req ,res)=>{
 
     try {
         const {username , password , role} = req.body;
+        if (typeof username !== "string" || typeof password !== "string" || typeof role !== "string") {
+            return res.status(400).send({ message: "Username, password and role are required" });
+        }
         const user = await User.findOne({
             username: username,
+            role: role,
         });
-          if (!user) {
-            res.status(401).send({ message: "No such user was found 1" });
-          }
-          if(user.role != role){
-            res.status(401).send({ message: "No such user was found 2" });
+          // user.password must be a bcrypt hash (see scripts/setAdminPassword.js).
+          // Accounts without a password can never log in here.
+          const isPasswordValid = user?.password
+            ? await bcrypt.compare(password, user.password)
+            : false;
+          if (!isPasswordValid) {
+            return res.status(401).send({ message: "Invalid username or password" });
           }
         
-          const saltRounds = 10; 
-          const hashedPassword = await bcrypt.hash(password, saltRounds);
-        //   console.log(process.env.JWT_SECRET);
-          const token = await jwt.sign(
+          const token = jwt.sign(
             {
-              username : username ,
-              password: hashedPassword,
-              role: role,
+              username : user.username ,
+              role: user.role,
             },
             process.env.JWT_SECRET
           );
@@ -36,7 +38,10 @@ const authController = async (req ,res)=>{
 }
 
 const saveClient = async(req , res)=>{
-  const {username , role , email , mobile} = req.body ;
+  const {username , email , mobile} = req.body ;
+  // Never take the role from the request: this route needs no password, so
+  // accepting "admin" here would let anyone get an admin token.
+  const role = "client" ;
   try {
     const existUser = await User.findOne({username : username , role : role , email : email , mobile : mobile })
     if(existUser){

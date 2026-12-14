@@ -40,7 +40,7 @@ const getClientWithSID = async(req, res)=>{
 }
 const getAdmins = async(req, res)=>{
   try {
-      const admins = await User.find({role : "admin"});
+      const admins = await User.find({role : "admin"}).select("-password");
       // console.log(admins);
       res.status(200).send({admins});
   } catch (error) {

@@ -11,12 +11,14 @@ import {
   InputRightElement,
   Select,
   VStack,
+  useToast,
 } from "@chakra-ui/react";
 
 import { useState } from "react";
 
 const Login = () => {
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [show, setShow] = useState(false);
   const [username, setUsername] = useState();
@@ -42,7 +44,12 @@ const Login = () => {
 
       navigate("/dashboard")
     } catch (error) {
-      throw new Error(error.message);
+      toast({
+        title: "Login failed",
+        description: error.response?.data?.message || error.message,
+        status: "error",
+        isClosable: true,
+      });
     }
   };
 
