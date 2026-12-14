@@ -153,7 +153,10 @@ function StaffComposer({ conversation, isMine }) {
           ))}
         </div>
       </div>
+      {/* The key keeps a half-written note out of the reply when a colleague
+          resolves or passes on the conversation in the meantime. */}
       <Composer
+        key={kind}
         conversationId={conversation.id}
         kind={kind}
         placeholder={kind === 'note' ? 'Only your team sees this' : REPLY_HINT[status]}

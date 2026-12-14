@@ -13,10 +13,10 @@ const EmojiPicker = lazy(() => import('emoji-picker-react'));
 const MAX_LENGTH = 5000;
 const iconButton = 'grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-pine-soft hover:text-ink';
 
-// Mount it with the conversation as key: every conversation has its own draft.
+// Mount it with conversation and kind as key: each of them has its own draft.
 export function Composer({ conversationId, kind = 'text', placeholder, notice, SavedReplies }) {
   const { outbox } = useRealtime();
-  const draftKey = `draft:${conversationId}`;
+  const draftKey = `draft:${conversationId}:${kind}`;
   const [text, setText] = useState(() => session.get(draftKey) ?? '');
   const input = useRef(null);
   const picker = useRef(null);
