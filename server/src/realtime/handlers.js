@@ -3,6 +3,7 @@ const rooms = require('./rooms');
 const conversationService = require('../modules/conversations/conversation.service');
 const messageService = require('../modules/messages/message.service');
 const messageView = require('../modules/messages/message.view');
+const notificationService = require('../modules/notifications/notification.service');
 const { publicUser } = require('../modules/users/user.view');
 const { objectId } = require('../lib/validate');
 
@@ -25,6 +26,8 @@ module.exports = {
       await conversationService.getForUser(user, conversationId);
       await socket.join(rooms.conversation(conversationId));
       if (user.isStaff) await socket.join(rooms.conversationStaff(conversationId));
+      // Whoever is looking at the conversation knows what happened in it.
+      await notificationService.markRead(user._id, { conversation: conversationId });
     },
   },
 

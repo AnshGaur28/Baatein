@@ -72,7 +72,6 @@ async function takeForReply(agent, conversation) {
 
 async function updateConversation(conversation, sender, message) {
   const fromStaff = sender.isStaff;
-  const reopens = !fromStaff && conversation.status === 'resolved';
   const set = {
     lastMessage: {
       body: message.kind === 'file' ? message.file.name : message.body.slice(0, 200),
@@ -81,26 +80,28 @@ async function updateConversation(conversation, sender, message) {
     lastMessageAt: message.createdAt,
   };
   if (fromStaff && !conversation.firstReplyAt) set.firstReplyAt = message.createdAt;
-  if (reopens) Object.assign(set, { status: 'open', assignee: null });
 
-  const updated = await Conversation.findByIdAndUpdate(
+  let updated = await Conversation.findByIdAndUpdate(
     conversation._id,
-    {
-      $set: set,
-      $inc: fromStaff ? { unreadByCustomer: 1 } : { unreadByStaff: 1 },
-      ...(reopens && { $unset: { resolvedAt: 1, resolvedBy: 1 } }),
-    },
+    { $set: set, $inc: fromStaff ? { unreadByCustomer: 1 } : { unreadByStaff: 1 } },
     { returnDocument: 'after' },
   ).populate(conversationService.PEOPLE);
-  if (reopens) {
-    await timeline.add({
-      conversation: updated,
-      sender,
-      kind: 'event',
-      body: `${sender.displayName} reopened the conversation`,
-    });
-  }
+  // Looked at after the update, because an agent may have resolved it a moment ago.
+  if (!fromStaff && updated.status === 'resolved') updated = (await reopen(updated, sender)) ?? updated;
   events.emit('conversation.changed', { conversation: updated });
+}
+
+async function reopen({ _id }, customer) {
+  const conversation = await Conversation.findOneAndUpdate(
+    { _id, status: 'resolved' },
+    { $set: { status: 'open', assignee: null }, $unset: { resolvedAt: 1, resolvedBy: 1 } },
+    { returnDocument: 'after' },
+  ).populate(conversationService.PEOPLE);
+  if (conversation) {
+    const body = `${customer.displayName} reopened the conversation`;
+    await timeline.add({ conversation, sender: customer, kind: 'event', body });
+  }
+  return conversation;
 }
 
 module.exports = { list, startConversation, send };

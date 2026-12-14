@@ -34,7 +34,7 @@ function cursorFilter(cursor) {
 const VIEWS = {
   queue: () => ({ status: 'open' }),
   mine: (user) => ({ status: 'assigned', assignee: user._id }),
-  team: () => ({ status: 'assigned' }),
+  team: (user) => ({ status: 'assigned', assignee: { $ne: user._id } }),
   resolved: () => ({ status: 'resolved' }),
   all: () => ({}),
 };
@@ -67,10 +67,11 @@ async function list(user, { view, search, customerId, cursor }) {
 }
 
 async function counts(user) {
-  const [queue, mine, team] = await Promise.all(
-    ['queue', 'mine', 'team'].map((view) => Conversation.countDocuments(VIEWS[view](user))),
-  );
-  return { queue, mine, team };
+  const [queue, mine, team, mineUnread] = await Promise.all([
+    ...['queue', 'mine', 'team'].map((view) => Conversation.countDocuments(VIEWS[view](user))),
+    Conversation.countDocuments({ ...VIEWS.mine(user), unreadByStaff: { $gt: 0 } }),
+  ]);
+  return { queue, mine, team, mineUnread };
 }
 
 // Applies the change only while the conversation is still in the expected
@@ -185,8 +186,12 @@ async function markRead(user, conversationId) {
 async function releaseAll(agentId) {
   const conversations = await Conversation.find({ assignee: agentId, status: 'assigned' }).select('_id');
   for (const { _id } of conversations) {
-    const conversation = await change(_id, {}, { $set: { status: 'open', assignee: null } });
-    events.emit('conversation.changed', { conversation });
+    const conversation = await Conversation.findOneAndUpdate(
+      { _id, assignee: agentId, status: 'assigned' },
+      { $set: { status: 'open', assignee: null } },
+      { returnDocument: 'after' },
+    ).populate(PEOPLE);
+    if (conversation) events.emit('conversation.changed', { conversation });
   }
 }
 

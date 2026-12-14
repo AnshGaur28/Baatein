@@ -38,8 +38,9 @@ test('an offline customer gets one email until they read', async () => {
   assert.equal(body.items[0].count, 2);
 
   const customerSocket = await customer.socket();
+  await customerSocket.ask('conversation:join', { conversationId });
   await customerSocket.ask('conversation:read', { conversationId });
-  await customer.post('/notifications/read', {});
+  assert.equal((await customer.get('/notifications')).body.unread, 0);
   customerSocket.disconnect();
   await settle(200);
   await say(agentSocket, conversationId, 'Any news?');
