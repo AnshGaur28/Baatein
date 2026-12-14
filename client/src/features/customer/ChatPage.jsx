@@ -19,9 +19,11 @@ import { DRAFT, session } from '../../lib/storage';
 export function ChatPage() {
   const { id } = useParams();
   return (
-    <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+    <div className={`flex min-h-0 flex-1 flex-col md:flex-row ${id ? '' : 'max-md:overflow-y-auto'}`}>
       <ConversationNav hidden={Boolean(id)} />
-      <main className={`min-h-0 min-w-0 flex-1 flex-col ${id ? 'flex' : 'order-first flex md:order-last'}`}>
+      <main
+        className={`flex min-w-0 flex-col md:min-h-0 md:flex-1 ${id ? 'min-h-0 flex-1' : 'max-md:order-first max-md:shrink-0'}`}
+      >
         {id ? <Conversation key={id} id={id} /> : <NewConversation />}
       </main>
     </div>
@@ -40,7 +42,7 @@ function ConversationNav({ hidden }) {
   return (
     <nav
       aria-label="Your conversations"
-      className={`w-full flex-col border-line bg-surface max-md:min-h-64 max-md:flex-1 max-md:border-t md:flex md:w-80 md:border-r ${
+      className={`w-full flex-col border-line bg-surface max-md:flex-1 max-md:border-t md:flex md:w-80 md:border-r ${
         hidden ? 'hidden' : 'flex'
       }`}
     >
@@ -109,7 +111,7 @@ function NewConversation() {
   };
 
   return (
-    <div className="flex flex-1 flex-col justify-center overflow-y-auto px-5 py-8">
+    <div className="flex flex-1 flex-col px-5 py-8 md:justify-center-safe md:overflow-y-auto">
       <form onSubmit={submit} className="mx-auto w-full max-w-xl">
         <h1 className="text-3xl font-bold tracking-tight">Hi {user.name.split(' ')[0]}, what do you need help with?</h1>
         {config && <p className="mt-2 text-muted">{config.welcomeMessage}</p>}
@@ -133,7 +135,7 @@ function NewConversation() {
             {config && (config.teamOnline ? 'The team is online now.' : 'Nobody is online right now. We will reply here.')}
           </p>
           <Button type="submit" busy={start.isPending} disabled={!body.trim()}>
-            Start the conversation
+            Send
             <SendHorizontal className="size-4" aria-hidden />
           </Button>
         </div>

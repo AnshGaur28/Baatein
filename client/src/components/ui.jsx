@@ -10,7 +10,7 @@ const VARIANTS = {
   danger: 'border border-line bg-surface text-danger hover:bg-danger-soft',
 };
 const buttonClass = (variant, className) =>
-  `inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-55 ${VARIANTS[variant]} ${className}`;
+  `inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-55 ${VARIANTS[variant]} ${className}`;
 
 export function Button({ variant = 'primary', busy = false, className = '', children, disabled, ...props }) {
   return (

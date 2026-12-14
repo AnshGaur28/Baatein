@@ -32,7 +32,7 @@ export function LandingPage() {
           {user ? (
             <ButtonLink to={homeOf(user)} variant="secondary">
               <Avatar user={user} size="size-6 text-[0.65rem]" />
-              {isStaff(user) ? 'Open the inbox' : 'Your conversations'}
+              {isStaff(user) ? 'Open the inbox' : 'Open chat'}
             </ButtonLink>
           ) : (
             <ButtonLink to="/login" variant="secondary">
@@ -45,8 +45,8 @@ export function LandingPage() {
       <main className="flex flex-1 flex-col">
         <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-5 py-12 sm:px-8 sm:py-16">
           <TeamLamp online={config?.teamOnline} />
-          <h1 className="mt-5 text-[clamp(2.5rem,7vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.035em] text-balance">
-            Tell us once. <br className="max-sm:hidden" />A person answers.
+          <h1 className="mt-5 text-[clamp(2.25rem,7vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.035em] text-balance">
+            Tell us once. <br />A person answers.
           </h1>
           <FirstMessage signedIn={Boolean(user)} staff={isStaff(user)} />
         </section>

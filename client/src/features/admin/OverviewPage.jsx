@@ -45,8 +45,8 @@ export function OverviewPage() {
 function Numbers({ stats, days }) {
   const { waiting, active, medianFirstReplySeconds, rating, daily, agents } = stats;
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-5">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
         <Tile label="Waiting now" value={waiting}>
           {waiting > 0 ? (
             <Link to="/inbox" className="font-semibold text-pine underline underline-offset-3">
@@ -107,7 +107,7 @@ function Numbers({ stats, days }) {
 }
 
 const Tile = ({ label, value, children }) => (
-  <div className="bg-surface p-5">
+  <div className="bg-surface p-4 sm:p-5">
     <p className="text-sm text-muted">{label}</p>
     <p className="mt-1 text-3xl font-semibold">{value}</p>
     <p className="mt-1 text-sm text-muted">{children}</p>

@@ -45,7 +45,7 @@ export function TeamPage() {
       {team.isPending && <Loading />}
       {team.error && !team.data && <LoadError error={team.error} onRetry={team.refetch} />}
       {team.data && (
-        <div className="grid gap-5">
+        <div className="grid grid-cols-1 gap-5">
           <Card>
             <ul className="divide-y divide-line">
               {team.data.members.map((member) => (
