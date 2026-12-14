@@ -1,0 +1,17 @@
+# Copy this file to terraform.tfvars
+alert_email = "you@example.com"
+from_email  = "you@example.com"
+
+# Set both to false if another project in the same AWS account created them already
+# create_github_oidc_provider = false
+# create_email_identity       = false
+
+# Optional
+# domain_name        = "chat.example.com"
+# hosted_zone_id     = "Z0123456789"
+# min_tasks          = 2
+# enable_nat_gateway = true
+
+# The cheapest setup: one server, no Redis
+# max_tasks    = 1
+# enable_redis = false

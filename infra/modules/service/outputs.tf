@@ -1,0 +1,16 @@
+output "lb_arn" { value = aws_lb.this.arn }
+output "lb_arn_suffix" { value = aws_lb.this.arn_suffix }
+output "lb_dns_name" { value = aws_lb.this.dns_name }
+output "target_group_arn_suffix" { value = aws_lb_target_group.this.arn_suffix }
+output "cluster_name" { value = aws_ecs_cluster.this.name }
+output "cluster_arn" { value = aws_ecs_cluster.this.arn }
+output "service_name" { value = aws_ecs_service.this.name }
+output "service_arn" { value = aws_ecs_service.this.arn }
+output "task_family" { value = aws_ecs_task_definition.this.family }
+output "task_definition_arn_without_revision" { value = aws_ecs_task_definition.this.arn_without_revision }
+output "tasks_security_group_id" { value = aws_security_group.tasks.id }
+output "repository_url" { value = aws_ecr_repository.this.repository_url }
+output "repository_arn" { value = aws_ecr_repository.this.arn }
+output "secret_name" { value = aws_secretsmanager_secret.this.name }
+output "role_arns" { value = [aws_iam_role.execution.arn, aws_iam_role.task.arn] }
+output "log_group_name" { value = aws_cloudwatch_log_group.this.name }
