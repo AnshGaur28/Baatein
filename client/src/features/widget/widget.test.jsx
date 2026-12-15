@@ -40,7 +40,7 @@ describe('the script on the website', () => {
       sent();
       post({ baatein: type, ...data }, { origin: SERVER, source: frame.contentWindow, ...from });
     };
-    return { frame, button, badge, say, last: () => sent().mock.lastCall };
+    return { host, frame, button, badge, say, last: () => sent().mock.lastCall };
   }
   const saved = () => JSON.parse(window.localStorage.getItem('baatein:key'));
 
@@ -80,6 +80,28 @@ describe('the script on the website', () => {
     window.Baatein = [['setUser', null]];
     await load();
     expect(saved().token).toBe('t1');
+  });
+
+  test('forgets the chat of somebody whose login ended before this page', async () => {
+    window.localStorage.setItem('baatein:key', JSON.stringify({ token: 't1', identified: true }));
+    await load();
+    window.Baatein.push(['setUser', null]);
+    expect(saved()).toBeNull();
+  });
+
+  test('a page can do without the bubble', async () => {
+    window.Baatein = [['hide']];
+    const { host, button } = await load();
+    expect(host).not.toBeVisible();
+    window.Baatein.push(['show']);
+    expect(host).toBeVisible();
+
+    button.click();
+    window.Baatein.push(['hide']);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    window.Baatein.push(['open']);
+    expect(host).toBeVisible();
+    expect(button).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('listens to nobody but the chat', async () => {
