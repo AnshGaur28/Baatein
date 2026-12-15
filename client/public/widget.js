@@ -4,7 +4,7 @@
 //   <script async src="https://this-server/widget.js" data-website="KEY"></script>
 //
 //   window.Baatein = window.Baatein || [];
-//   Baatein.push(['open']);
+//   Baatein.push(['open']);                or close, or hide and show for the bubble itself
 //   Baatein.push(['setUser', identity]);   signed by the server of the website, null after signing out
 //   Baatein.push(['on', 'message', ({ from, text }) => {}]);
 (function () {
@@ -23,7 +23,8 @@
   const listeners = { message: [], unread: [] };
   let identity = null;
   let opened = false;
-  let parts = null; // { button, badge, frame }, once the settings have arrived
+  let hidden = false;
+  let parts = null; // { host, root, button, badge, frame }, once the settings have arrived
   let frameReady = false;
 
   // Kept here and not in the frame, because browsers empty the storage of frames
@@ -77,19 +78,31 @@
     else button.focus();
   }
 
+  function hide(value) {
+    if (value) show(false);
+    hidden = value;
+    if (parts) parts.host.style.display = hidden ? 'none' : '';
+  }
+
   function showUnread(count) {
     parts.badge.textContent = count > 9 ? '9+' : count;
     parts.badge.hidden = count === 0;
   }
 
   const api = {
-    open: () => show(true),
+    open() {
+      hide(false);
+      show(true);
+    },
     close: () => show(false),
+    hide: () => hide(true),
+    show: () => hide(false),
     setUser(value) {
       const next = value || null;
+      // Also when nobody was signed in on this page: their login may have ended before.
+      if (!next && storage.read()?.identified) storage.write(null);
       if (next === identity) return;
       identity = next;
-      if (!identity && storage.read()?.identified) storage.write(null);
       if (usableToken()) loadFrame();
       startChat();
     },
@@ -184,7 +197,8 @@
     frame.title = `Chat with ${settings.name}`;
     button.addEventListener('click', () => show(!opened));
     document.body.append(host);
-    parts = { root, frame, button, badge };
+    parts = { host, root, frame, button, badge };
+    hide(hidden);
   }
 
   api.push(...calls);
@@ -197,7 +211,7 @@
       // Links in our emails end like this.
       const open = opened || location.hash === '#baatein';
       opened = false;
-      if (open) show(true);
+      if (open) api.open();
       // Answers that came in the meantime are shown on the bubble.
       else if (usableToken()) loadFrame();
     })

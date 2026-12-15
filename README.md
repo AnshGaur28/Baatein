@@ -67,6 +67,7 @@ const token = await new SignJWT({ sub: user.id, name: user.name, email: user.ema
 window.Baatein = window.Baatein || [];
 Baatein.push(['setUser', token]); // null after signing out
 Baatein.push(['open']); // or close
+Baatein.push(['hide']); // or show, for pages that should not have the bubble
 Baatein.push(['on', 'message', ({ from, text }) => console.log(from, text)]); // or unread, with { count }
 ```
 
