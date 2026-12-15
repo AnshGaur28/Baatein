@@ -46,6 +46,12 @@ variable "secret_keys" {
   type        = set(string)
 }
 
+variable "other_secrets" {
+  description = "Environment variables that each come from a secret of their own: name = ARN."
+  type        = map(string)
+  default     = {}
+}
+
 variable "task_policy_json" {
   description = "What the application itself may do in AWS."
   type        = string

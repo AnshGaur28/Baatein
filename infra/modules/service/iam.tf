@@ -25,7 +25,7 @@ data "aws_iam_policy_document" "execution" {
   }
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
-    resources = [aws_secretsmanager_secret.this.arn]
+    resources = concat([aws_secretsmanager_secret.this.arn], values(var.other_secrets))
   }
   statement {
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]

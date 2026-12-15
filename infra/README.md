@@ -13,6 +13,7 @@ Terraform for running Baatein on AWS. You create it from your own computer, and 
 | Images of the server | ECR, scanned on every push |
 | Events between tasks, rate limits | ElastiCache (Valkey, speaks the Redis protocol) |
 | Emails | SQS, Lambda, SES, with a dead letter queue |
+| Daily check for plans that end | EventBridge Scheduler, Lambda |
 | Passwords and keys | Secrets Manager |
 | Alarms, budget | CloudWatch, SNS, AWS Budgets |
 | Deploying without stored AWS keys | IAM role for GitHub Actions (OIDC) |
@@ -56,6 +57,12 @@ You need Terraform 1.10 or newer, the AWS CLI with a login to your account, and 
    aws secretsmanager put-secret-value --secret-id baatein-prod --secret-string file://secrets.json
    ```
 
+   The daily plan check has a secret of its own, so its Lambda cannot read the others. This stores a random one:
+
+   ```bash
+   aws secretsmanager put-secret-value --secret-id baatein-prod-jobs --secret-string "$(openssl rand -hex 32)" --query Name
+   ```
+
 5. In GitHub, open Settings, Environments, create `production` and add the values from `terraform output github_variables` as variables. Adding yourself as a required reviewer makes every deployment wait for your approval.
 6. Run the **Deploy** workflow in GitHub Actions. Until then the server has no image to start, so its first tasks fail. That is expected.
 7. Confirm the two emails from AWS: one for the alarms, one for the sender address.
@@ -71,7 +78,7 @@ You need Terraform 1.10 or newer, the AWS CLI with a login to your account, and 
 - **Email.** New accounts can only send to confirmed addresses. Ask for production access in the SES console before customers sign up.
 - **Login.** Register `<url>/api/v1/auth/oauth/google/callback` and `<url>/api/v1/auth/oauth/x/callback` with Google and X.
 - **Changed a secret or an environment variable?** Run the Deploy workflow again. Running tasks keep the old values.
-- **Changed the email Lambda?** `terraform apply` publishes it. The Deploy workflow only covers server and client.
+- **Changed a Lambda?** `terraform apply` publishes it. The Deploy workflow only covers server and client.
 - **Second environment.** Use another `environment` value and another state key: `terraform init -reconfigure -backend-config=backend.hcl -backend-config="key=baatein/staging.tfstate"`.
 
 ## Check changes without an AWS account

@@ -168,6 +168,29 @@ run "chats_and_files_stay_private" {
   }
 }
 
+run "plans_are_checked_daily" {
+  command = plan
+
+  module {
+    source = "./modules/plan-check"
+  }
+
+  variables {
+    name       = "test"
+    source_dir = "../server/lambda/plan-check"
+    app_url    = "https://chat.example.com"
+  }
+
+  assert {
+    condition     = aws_scheduler_schedule.this.schedule_expression == "cron(0 9 * * ? *)" && aws_scheduler_schedule.this.schedule_expression_timezone == "Asia/Kolkata"
+    error_message = "The check should run every morning in India."
+  }
+  assert {
+    condition     = length(aws_lambda_function.this.vpc_config) == 0
+    error_message = "Inside the VPC the Lambda could not reach the public address of the app."
+  }
+}
+
 run "own_domain" {
   command = plan
 

@@ -8,6 +8,7 @@ All notable changes to this project are written down here. The format follows [K
 
 - A chat bubble for other websites. Admins add a website under Admin, Websites and paste one line into its pages. Visitors chat without an account, and the website can tell who is signed in there with a signed token. Pages can open, close and hide it.
 - Each website can have a monthly or yearly plan. The chat ends 7 days after the last paid day and comes back, with the same key and all chats, when an admin extends the plan. Payments are not part of it.
+- A daily check emails admins before a plan ends, when it has ended and when the chat is off. EventBridge and a Lambda start it on AWS, a scheduled GitHub workflow does it for free elsewhere.
 - The inbox and the list of all conversations can be filtered by website. Next to a chat the team sees the website, the page somebody wrote from and their device.
 
 ### Changed

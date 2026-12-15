@@ -105,7 +105,7 @@ sequenceDiagram
 - A visitor is a customer without a login who belongs to one website. They are created with the first message, so people who only look around leave nothing behind.
 - The website can pass on who is signed in there as a JWT, signed by its server with the secret of that website. The same person then gets the same chats on every device, and a chat from before signing in comes along.
 
-- A plan is a date on the website, checked whenever the bubble or the chat asks for it. No job has to run on time, which suits a server that sleeps. Somebody who has the chat open can still write until their access token ends, 15 minutes at most.
+- A plan is a date on the website, checked whenever the bubble or the chat asks for it. No job has to run on time, which suits a server that sleeps. The daily check (EventBridge and Lambda, or a GitHub workflow) only sends emails about it. Somebody who has the chat open can still write until their access token ends, 15 minutes at most.
 
 Why it works this way is in [decision 5](adr/0005-chat-bubble.md).
 
