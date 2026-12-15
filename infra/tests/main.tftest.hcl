@@ -151,8 +151,12 @@ run "chats_and_files_stay_private" {
     error_message = "CloudFront must not cache the API."
   }
   assert {
-    condition     = [for behavior in aws_cloudfront_distribution.this.ordered_cache_behavior : behavior.path_pattern] == ["/api/*", "/socket.io/*"]
+    condition     = [for behavior in aws_cloudfront_distribution.this.ordered_cache_behavior : behavior.path_pattern if behavior.target_origin_id == "api"] == ["/api/*", "/socket.io/*"]
     error_message = "The API and the sockets have to reach the server."
+  }
+  assert {
+    condition     = [for behavior in aws_cloudfront_distribution.this.ordered_cache_behavior : behavior.path_pattern if behavior.target_origin_id == "web"] == ["/widget"]
+    error_message = "Only the chat bubble may have other rules than the rest of the app."
   }
   assert {
     condition     = alltrue([for block in aws_s3_bucket_public_access_block.this : block.block_public_policy && block.restrict_public_buckets])
