@@ -1,6 +1,6 @@
 # Baatein
 
-[![CI](https://github.com/AnshGaur28/Baatein-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/AnshGaur28/Baatein-AI/actions/workflows/ci.yml)
+[![CI](https://github.com/AnshGaur28/Baatein/actions/workflows/ci.yml/badge.svg)](https://github.com/AnshGaur28/Baatein/actions/workflows/ci.yml)
 
 Live customer support chat. Customers write to the team from a web page, agents answer from a shared inbox, and admins look after the team and the numbers.
 
