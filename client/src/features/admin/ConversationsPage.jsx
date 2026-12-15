@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from './AdminLayout';
 import { useConversationList } from '../inbox/ConversationList';
+import { WebsiteFilter } from '../inbox/WebsiteFilter';
 import { Button, Card, Empty, inputClass, Loading, LoadError, Status } from '../../components/ui';
 import { formatMoment } from '../../lib/format';
 import { useDebounced, usePageTitle } from '../../lib/hooks';
@@ -12,13 +13,14 @@ export function ConversationsPage() {
   usePageTitle('All conversations');
   const [view, setView] = useState('all');
   const [typed, setTyped] = useState('');
-  const query = useConversationList({ view, search: useDebounced(typed.trim()) });
+  const [websiteId, setWebsiteId] = useState('');
+  const query = useConversationList({ view, search: useDebounced(typed.trim()), websiteId });
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <>
       <PageHeader title="Conversations">
-        <div className="flex gap-2 max-sm:w-full">
+        <div className="flex gap-2 max-sm:w-full max-sm:flex-wrap">
           <input
             type="search"
             value={typed}
@@ -39,6 +41,7 @@ export function ConversationsPage() {
               </option>
             ))}
           </select>
+          <WebsiteFilter value={websiteId} onChange={setWebsiteId} className="w-auto! max-w-48" />
         </div>
       </PageHeader>
       <Card className={`overflow-x-auto ${query.isPlaceholderData ? 'opacity-60' : ''}`}>
@@ -49,7 +52,7 @@ export function ConversationsPage() {
           <table className="w-full min-w-180 text-left text-sm">
             <thead className="text-muted">
               <tr>
-                {['Subject', 'Customer', 'Status', 'With', 'Rating', 'Last message'].map((heading) => (
+                {['Subject', 'Customer', 'Website', 'Status', 'With', 'Rating', 'Last message'].map((heading) => (
                   <th key={heading} className="px-4 py-3 font-medium">
                     {heading}
                   </th>
@@ -68,6 +71,7 @@ export function ConversationsPage() {
                     </Link>
                   </td>
                   <td className="px-4 py-3">{conversation.customer.name}</td>
+                  <td className="px-4 py-3">{conversation.website?.name ?? '–'}</td>
                   <td className="px-4 py-3">
                     <Status value={conversation.status} />
                   </td>

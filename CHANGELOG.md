@@ -7,6 +7,7 @@ All notable changes to this project are written down here. The format follows [K
 ### Added
 
 - A chat bubble for other websites. Admins add a website under Admin, Websites and paste one line into its pages. Visitors chat without an account, and the website can tell who is signed in there with a signed token.
+- The inbox and the list of all conversations can be filtered by website. Next to a chat the team sees the website, the page somebody wrote from and their device.
 
 ### Changed
 

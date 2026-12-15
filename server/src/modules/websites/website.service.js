@@ -20,6 +20,9 @@ const found = (website) => {
 
 const list = async () => (await Website.find().sort({ name: 1 })).map(adminView);
 
+// For the filter of the inbox, also with websites that are switched off.
+const names = async () => (await Website.find().sort({ name: 1 })).map(({ id, name }) => ({ id, name }));
+
 const create = async (input) =>
   adminView(await Website.create({ ...input, key: randomToken(12), secret: randomToken() }));
 
@@ -46,4 +49,4 @@ async function pageOf(websiteId, page) {
   return { url: `${url.origin}${url.pathname}`, title: page.title };
 }
 
-module.exports = { list, create, update, getSecret, replaceSecret, findByKey, pageOf };
+module.exports = { list, names, create, update, getSecret, replaceSecret, findByKey, pageOf };

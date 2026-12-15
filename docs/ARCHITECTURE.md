@@ -36,6 +36,7 @@ erDiagram
   MESSAGE |o--o| FILE : has
   USER ||--o{ NOTIFICATION : receives
   WEBSITE |o--o{ USER : "is visited by"
+  WEBSITE |o--o{ CONVERSATION : "is the start of"
 ```
 
 - A message is a text, a file, a note for the team or an event such as "Asha joined". All of them share one timeline.

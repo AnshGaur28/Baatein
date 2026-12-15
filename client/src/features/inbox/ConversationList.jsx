@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import { WebsiteFilter } from './WebsiteFilter';
 import { Avatar, Button, Empty, inputClass, Loading, LoadError, Status, UnreadBadge } from '../../components/ui';
 import { api } from '../../lib/api';
 import { formatWhen } from '../../lib/format';
@@ -14,13 +15,14 @@ const VIEWS = [
   { id: 'resolved', label: 'Resolved', empty: 'Nothing resolved yet' },
 ];
 
-export function useConversationList({ view, search, customerId }) {
+export function useConversationList({ view, search, customerId, websiteId }) {
   return useInfiniteQuery({
-    queryKey: ['conversations', view, search, customerId],
+    queryKey: ['conversations', view, search, customerId, websiteId],
     queryFn: ({ pageParam, signal }) => {
       const query = new URLSearchParams({ view });
       if (search) query.set('search', search);
       if (customerId) query.set('customerId', customerId);
+      if (websiteId) query.set('websiteId', websiteId);
       if (pageParam) query.set('cursor', pageParam);
       return api.get(`/conversations?${query}`, { signal });
     },
@@ -30,11 +32,11 @@ export function useConversationList({ view, search, customerId }) {
   });
 }
 
-export function ConversationList({ view, onView, counts, hidden }) {
+export function ConversationList({ view, onView, websiteId, onWebsite, counts, hidden }) {
   const [typed, setTyped] = useState('');
   const search = useDebounced(typed.trim());
   // A search looks everywhere, not only in the chosen view.
-  const query = useConversationList({ view: search ? 'all' : view, search });
+  const query = useConversationList({ view: search ? 'all' : view, search, websiteId });
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const current = VIEWS.find((item) => item.id === view);
 
@@ -54,6 +56,7 @@ export function ConversationList({ view, onView, counts, hidden }) {
           className={`${inputClass} pl-9`}
         />
       </div>
+      <WebsiteFilter value={websiteId} onChange={onWebsite} className="mx-3 mt-2 w-auto!" />
       <div className="flex border-b border-line px-2 pt-1" role="group" aria-label="Show">
         {VIEWS.map(({ id, label }) => (
           <button
@@ -107,7 +110,7 @@ export function ConversationList({ view, onView, counts, hidden }) {
 }
 
 function Row({ conversation, showStatus }) {
-  const { customer, lastMessage, unread, assignee, status } = conversation;
+  const { customer, lastMessage, unread, assignee, status, website } = conversation;
   return (
     <NavLink
       to={`/inbox/${conversation.id}`}
@@ -130,9 +133,10 @@ function Row({ conversation, showStatus }) {
           </span>
           <UnreadBadge count={unread} />
         </span>
-        {(showStatus || assignee) && (
+        {(showStatus || assignee || website) && (
           <span className="mt-1 flex items-center gap-3">
             {showStatus && <Status value={status} />}
+            {website && <span className="truncate text-xs text-muted">{website.name}</span>}
             {assignee && <span className="truncate text-xs text-muted">with {assignee.name}</span>}
           </span>
         )}

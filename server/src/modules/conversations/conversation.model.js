@@ -9,9 +9,10 @@ const conversationSchema = new mongoose.Schema(
     assignee: { type: ObjectId, ref: 'User', default: null },
     status: { type: String, enum: STATUSES, default: 'open', required: true },
     subject: { type: String, required: true },
-    // Set when it started in the chat bubble of a website, with the page it was on.
+    // Set when it started in the chat bubble of a website, with the page and the device.
     website: { type: ObjectId, ref: 'Website' },
     page: { _id: false, type: { url: String, title: String } },
+    device: String,
 
     // Copied from the newest message, so lists need no second query.
     lastMessage: { _id: false, body: String, senderRole: String },
@@ -35,6 +36,7 @@ conversationSchema.index({ customer: 1, lastMessageAt: -1, _id: -1 });
 conversationSchema.index({ status: 1, lastMessageAt: -1, _id: -1 });
 conversationSchema.index({ assignee: 1, status: 1, lastMessageAt: -1, _id: -1 });
 conversationSchema.index({ lastMessageAt: -1, _id: -1 });
+conversationSchema.index({ website: 1, lastMessageAt: -1, _id: -1 });
 conversationSchema.index({ createdAt: 1 });
 
 module.exports = { Conversation: mongoose.model('Conversation', conversationSchema), STATUSES };

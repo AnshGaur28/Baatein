@@ -50,7 +50,7 @@ Light and dark mode, and every screen works on a phone.
    <script async src="https://your-baatein/widget.js" data-website="KEY"></script>
    ```
 
-Visitors write without an account and find their chat again on the next visit. The team answers in the inbox as usual.
+Visitors write without an account and find their chat again on the next visit. The team answers in the inbox as usual, can filter it by website, and sees the page somebody wrote from.
 
 If people can sign in on your website, the chat can know who they are. Your server signs a JWT (HS256) with the secret from the same page, and your page passes it on:
 

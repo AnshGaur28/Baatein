@@ -1,5 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 
-export const useCounts = () =>
-  useQuery({ queryKey: ['counts'], queryFn: () => api.get('/conversations/counts'), staleTime: 30_000 });
+export const useCounts = (websiteId = '') =>
+  useQuery({
+    queryKey: ['counts', websiteId],
+    queryFn: () => api.get(`/conversations/counts${websiteId && `?websiteId=${websiteId}`}`),
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+  });
