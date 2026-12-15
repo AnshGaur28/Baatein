@@ -1,14 +1,29 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const supertest = require('supertest');
-const { startServer, uuid } = require('./helpers');
+const { startServer, startFakeS3, uuid } = require('./helpers');
+
+// files-bucket.test.js runs these tests again with the files in a bucket.
+let bucket;
+async function settings() {
+  if (!process.env.TEST_FILES_IN_BUCKET) return {};
+  bucket = await startFakeS3();
+  return {
+    UPLOADS_BUCKET: 'chat-files',
+    UPLOADS_THROUGH_SERVER: 'true',
+    AWS_ENDPOINT_URL: bucket.url,
+    AWS_REGION: 'us-west-004',
+    AWS_ACCESS_KEY_ID: 'key-id',
+    AWS_SECRET_ACCESS_KEY: 'key',
+  };
+}
 
 let app;
 let customer;
 let agent;
 let conversationId;
 before(async () => {
-  app = await startServer();
+  app = await startServer(await settings());
   customer = await app.createPerson('customer');
   agent = await app.createPerson('agent');
   const { body } = await customer.post('/conversations', { body: 'See the photo', clientId: uuid() });
@@ -36,6 +51,7 @@ test('a file arrives byte for byte', async () => {
     response.on('end', () => done(null, Buffer.concat(chunks)));
   });
   assert.deepEqual(download.body, content);
+  if (bucket) assert.ok([...bucket.objects.values()].some((object) => object.body.equals(content)));
   assert.match(download.headers['content-disposition'], /^attachment; filename\*=UTF-8''bill\.pdf$/);
   assert.equal(download.headers['x-content-type-options'], 'nosniff');
 });

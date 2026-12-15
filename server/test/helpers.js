@@ -40,7 +40,8 @@ async function startServer(overrides = {}) {
   const { hashPassword } = require('../src/modules/auth/auth.service');
 
   const emails = [];
-  emailQueue.send = async (email) => emails.push(email);
+  // With Brevo set up, the email takes the real path to a stand-in.
+  if (!overrides.BREVO_API_KEY) emailQueue.send = async (email) => emails.push(email);
 
   await mongoose.connect(env.MONGO_URI);
   await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
@@ -137,4 +138,51 @@ async function eventually(check, message = 'condition was never met') {
   throw new Error(message);
 }
 
-module.exports = { startServer, uuid, settle, eventually };
+// Answers the few S3 calls of the server from memory, like Backblaze B2 would.
+function startFakeS3() {
+  const objects = new Map();
+  const server = http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const key = decodeURIComponent(new URL(req.url, 'http://fake').pathname);
+    const object = objects.get(key);
+    if (req.method === 'PUT') {
+      objects.set(key, { body: Buffer.concat(chunks), type: req.headers['content-type'] });
+      return res.writeHead(200, { etag: '"1"' }).end();
+    }
+    if (!object) return res.writeHead(404, { 'content-type': 'application/xml' }).end('<Error><Code>NoSuchKey</Code></Error>');
+    res.writeHead(200, { 'content-type': object.type, 'content-length': object.body.length });
+    return res.end(req.method === 'HEAD' ? undefined : object.body);
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      server.unref();
+      resolve({ objects, url: `http://127.0.0.1:${server.address().port}` });
+    });
+  });
+}
+
+function startFakeBrevo() {
+  const state = { sent: [], failNext: 0 };
+  const server = http.createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    if (req.headers['api-key'] !== 'brevo-key') return res.writeHead(401).end('{"message":"Key not found"}');
+    if (state.failNext > 0) {
+      state.failNext -= 1;
+      return res.writeHead(502).end('{"message":"Try again"}');
+    }
+    state.sent.push(JSON.parse(body));
+    return res.writeHead(201, { 'content-type': 'application/json' }).end('{"messageId":"<1@brevo>"}');
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      server.unref();
+      resolve(Object.assign(state, { url: `http://127.0.0.1:${server.address().port}` }));
+    });
+  });
+}
+
+module.exports = {
+  startFakeS3,
+  startFakeBrevo, startServer, uuid, settle, eventually };

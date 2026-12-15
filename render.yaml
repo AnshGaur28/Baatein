@@ -21,6 +21,10 @@ services:
         value: production
       - key: CLIENT_DIR
         value: client/dist
+      # With a bucket at Backblaze B2, files go through the server, so the
+      # browser only ever talks to this one address.
+      - key: UPLOADS_THROUGH_SERVER
+        value: 'true'
       - key: TRUST_PROXY_HOPS
         value: '3'
       - key: JWT_SECRET

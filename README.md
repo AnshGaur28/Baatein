@@ -61,8 +61,15 @@ docker compose exec server node scripts/setAdminPassword.js you@example.com
 Every push to `main` is then released once its checks pass. Good to know:
 
 - The service sleeps after 15 minutes without visitors, and the next visit takes about a minute.
-- Emails are only written to the log. Invitations can be copied as a link.
-- Files from chats are lost when the service restarts. Set `AWS_REGION` and `UPLOADS_BUCKET` to keep them in S3.
+- Add these in Render, under Environment, to switch on more. Each one is free:
+
+  | What | Settings |
+  | --- | --- |
+  | Emails with [Brevo](https://www.brevo.com) | `BREVO_API_KEY`, `EMAIL_FROM` (a sender verified in Brevo) |
+  | Files in [Backblaze B2](https://www.backblaze.com/cloud-storage) | `UPLOADS_BUCKET`, `AWS_REGION`, `AWS_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` |
+  | Sign in with Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+
+  Without email, invitations can still be copied as a link. Without a bucket, files from chats are lost when the service restarts.
 - One service is the limit. For more, use AWS.
 
 ### For development

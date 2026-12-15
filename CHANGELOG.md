@@ -21,6 +21,7 @@ A new version of the whole app. It needs a database migration, see [Update from 
 - Health checks, structured logs, rate limits and a clean shutdown.
 - Docker images, a compose file, CI, a deploy workflow and Terraform for AWS.
 - The server can serve the client itself, and `render.yaml` runs everything as one free service.
+- Without AWS, emails can go through Brevo and files to any storage that speaks S3, such as Backblaze B2, through the server.
 
 ### Changed
 
