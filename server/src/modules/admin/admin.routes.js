@@ -48,4 +48,6 @@ router.delete('/invites/:id', validate(byId), async (req, res) => {
   res.status(204).end();
 });
 
+router.use('/websites', require('../websites/website.routes'));
+
 module.exports = router;

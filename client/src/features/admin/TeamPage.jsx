@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { PageHeader } from './AdminLayout';
 import { useAuth } from '../auth/AuthContext';
 import { useRealtime } from '../chat/RealtimeContext';
+import { CopyField } from '../../components/CopyField';
 import { showError, showToast } from '../../components/toast';
 import { Avatar, Button, Card, Dialog, Field, fieldError, FormError, inputClass, Loading, LoadError } from '../../components/ui';
 import { api } from '../../lib/api';
@@ -165,29 +166,12 @@ function InviteForm({ onInvited }) {
   const form = useForm((body) => api.post('/admin/invites', body), { onSuccess: onInvited });
   if (form.isSuccess) {
     const { email, link } = form.data;
-    const copy = () =>
-      navigator.clipboard.writeText(link).then(
-        () => showToast('Copied'),
-        () => showError(new Error('The link could not be copied. Select it instead.')),
-      );
     return (
       <div className="grid gap-4">
         <p className="text-sm">
           An email is on its way to {email}. You can also share this link yourself. It is shown only now and works once.
         </p>
-        <div className="flex gap-2">
-          <input
-            readOnly
-            value={link}
-            aria-label="Invitation link"
-            onFocus={(event) => event.target.select()}
-            className={inputClass}
-          />
-          <Button variant="secondary" onClick={copy}>
-            <Copy className="size-4" aria-hidden />
-            Copy
-          </Button>
-        </div>
+        <CopyField label="Invitation link" value={link} />
         <Button variant="quiet" onClick={() => form.reset()}>
           Invite another person
         </Button>

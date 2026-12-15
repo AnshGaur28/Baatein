@@ -66,6 +66,8 @@ jobs:
         run: |
           get() { curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors "http://localhost:8080$1"; }
           get / | grep '<div id="root">'
+          get /widget | grep '<title>Chat</title>'
+          get /widget.js | grep data-website
           get /api/v1/public/config
           get '/socket.io/?EIO=4&transport=polling' | grep sid
       - if: failure()

@@ -37,8 +37,40 @@ Built with React, Express, Socket.IO and MongoDB. Ready to run on AWS with Terra
 - Invite colleagues by email, change their role or switch off an account at once.
 - Conversations per day, typical time to the first reply and ratings, per team and per agent.
 - Company name, welcome message and saved replies.
+- A chat bubble for other websites, see below.
 
 Light and dark mode, and every screen works on a phone.
+
+## Chat bubble for your website
+
+1. As an admin, open Admin, Websites and add the website with its address, a colour and a greeting.
+2. Paste the line it shows into every page, just before `</body>`:
+
+   ```html
+   <script async src="https://your-baatein/widget.js" data-website="KEY"></script>
+   ```
+
+Visitors write without an account and find their chat again on the next visit. The team answers in the inbox as usual.
+
+If people can sign in on your website, the chat can know who they are. Your server signs a JWT (HS256) with the secret from the same page, and your page passes it on:
+
+```js
+// On your server, with jose. Never send the secret to the browser.
+const token = await new SignJWT({ sub: user.id, name: user.name, email: user.email })
+  .setProtectedHeader({ alg: 'HS256' })
+  .setExpirationTime('24h')
+  .sign(new TextEncoder().encode(process.env.BAATEIN_SECRET));
+```
+
+```js
+// In the page. This works before the script has loaded, too.
+window.Baatein = window.Baatein || [];
+Baatein.push(['setUser', token]); // null after signing out
+Baatein.push(['open']); // or close
+Baatein.push(['on', 'message', ({ from, text }) => console.log(from, text)]); // or unread, with { count }
+```
+
+If your website has a content security policy, allow the address of Baatein in `script-src`, `connect-src` and `frame-src`.
 
 ## Run it
 

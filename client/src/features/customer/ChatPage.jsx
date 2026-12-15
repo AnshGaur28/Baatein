@@ -30,13 +30,16 @@ export function ChatPage() {
   );
 }
 
-function ConversationNav({ hidden }) {
-  const query = useInfiniteQuery({
+export const useOwnConversations = () =>
+  useInfiniteQuery({
     queryKey: ['conversations', 'own'],
     queryFn: ({ pageParam }) => api.get(`/conversations${pageParam ? `?cursor=${pageParam}` : ''}`),
     initialPageParam: null,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
+
+export function ConversationNav({ hidden }) {
+  const query = useOwnConversations();
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   if (!query.isPending && !query.error && items.length === 0) return null;
   return (
@@ -90,61 +93,75 @@ function ConversationNav({ hidden }) {
 function NewConversation() {
   const { user } = useAuth();
   const { data: config } = usePublicConfig();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [body, setBody] = useState(() => session.get(DRAFT) ?? '');
-  // Kept between attempts, so a lost answer does not open a second conversation.
-  const [clientId] = useState(() => crypto.randomUUID());
   usePageTitle(`New conversation · ${config?.companyName ?? 'Baatein'}`);
-
-  const start = useMutation({
-    mutationFn: () => api.post('/conversations', { body, clientId }),
-    onSuccess: (conversation) => {
-      session.set(DRAFT, null);
-      queryClient.invalidateQueries({ queryKey: ['conversations'] });
-      navigate(`/chat/${conversation.id}`);
-    },
-  });
-  const submit = (event) => {
-    event.preventDefault();
-    if (body.trim() && !start.isPending) start.mutate();
-  };
-
   return (
     <div className="flex flex-1 flex-col px-5 py-8 md:justify-center-safe md:overflow-y-auto">
-      <form onSubmit={submit} className="mx-auto w-full max-w-xl">
+      <div className="mx-auto w-full max-w-xl">
         <h1 className="text-3xl font-bold tracking-tight">Hi {user.name.split(' ')[0]}, what do you need help with?</h1>
         {config && <p className="mt-2 text-muted">{config.welcomeMessage}</p>}
-        <textarea
-          autoFocus
-          rows={5}
-          maxLength={5000}
-          value={body}
-          aria-label="Your message"
-          placeholder="For example: my order arrived, but one item is missing"
-          onChange={(event) => {
-            setBody(event.target.value);
-            session.set(DRAFT, event.target.value);
-          }}
-          onKeyDown={(event) => event.key === 'Enter' && (event.metaKey || event.ctrlKey) && submit(event)}
-          className={`mt-5 mb-3 ${inputClass} sm:text-base`}
+        <FirstMessage
+          teamOnline={config?.teamOnline}
+          start={(message) => api.post('/conversations', message)}
+          onStarted={() => queryClient.invalidateQueries({ queryKey: ['conversations'] })}
         />
-        <FormError error={start.error && { message: start.error.message }} />
-        <div className="mt-3 flex items-center justify-between gap-4">
-          <p className="text-sm text-muted">
-            {config && (config.teamOnline ? 'The team is online now.' : 'Nobody is online right now. We will reply here.')}
-          </p>
-          <Button type="submit" busy={start.isPending} disabled={!body.trim()}>
-            Send
-            <SendHorizontal className="size-4" aria-hidden />
-          </Button>
-        </div>
-      </form>
+      </div>
     </div>
   );
 }
 
-function Conversation({ id }) {
+// Starts a conversation and goes there.
+export function FirstMessage({ start, onStarted, teamOnline }) {
+  const navigate = useNavigate();
+  const [body, setBody] = useState(() => session.get(DRAFT) ?? '');
+  // Kept between attempts, so a lost answer does not open a second conversation.
+  const [clientId] = useState(() => crypto.randomUUID());
+
+  const send = useMutation({
+    mutationFn: () => start({ body, clientId }),
+    onSuccess: (conversation) => {
+      session.set(DRAFT, null);
+      navigate(`/chat/${conversation.id}`);
+      onStarted();
+    },
+  });
+  const submit = (event) => {
+    event.preventDefault();
+    if (body.trim() && !send.isPending) send.mutate();
+  };
+
+  return (
+    <form onSubmit={submit}>
+      <textarea
+        autoFocus
+        rows={5}
+        maxLength={5000}
+        value={body}
+        aria-label="Your message"
+        placeholder="For example: my order arrived, but one item is missing"
+        onChange={(event) => {
+          setBody(event.target.value);
+          session.set(DRAFT, event.target.value);
+        }}
+        onKeyDown={(event) => event.key === 'Enter' && (event.metaKey || event.ctrlKey) && submit(event)}
+        className={`mt-5 mb-3 ${inputClass} sm:text-base`}
+      />
+      <FormError error={send.error && { message: send.error.message }} />
+      <div className="mt-3 flex items-center justify-between gap-4">
+        <p className="text-sm text-muted">
+          {teamOnline !== undefined &&
+            (teamOnline ? 'The team is online now.' : 'Nobody is online right now. We will reply here.')}
+        </p>
+        <Button type="submit" busy={send.isPending} disabled={!body.trim()}>
+          Send
+          <SendHorizontal className="size-4" aria-hidden />
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function Conversation({ id }) {
   const { user } = useAuth();
   const { presence } = useRealtime();
   const { conversation: query, messages } = useConversation(id);

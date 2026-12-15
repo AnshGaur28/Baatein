@@ -9,6 +9,9 @@ const conversationSchema = new mongoose.Schema(
     assignee: { type: ObjectId, ref: 'User', default: null },
     status: { type: String, enum: STATUSES, default: 'open', required: true },
     subject: { type: String, required: true },
+    // Set when it started in the chat bubble of a website, with the page it was on.
+    website: { type: ObjectId, ref: 'Website' },
+    page: { _id: false, type: { url: String, title: String } },
 
     // Copied from the newest message, so lists need no second query.
     lastMessage: { _id: false, body: String, senderRole: String },

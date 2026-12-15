@@ -59,9 +59,12 @@ async function onMessage({ conversation, message, sender }) {
 
 async function emailMissedReply(conversation, sender, preview) {
   if (await presence.isOnline(conversation.customer._id)) return;
-  const customer = await User.findById(conversation.customer._id);
+  const customer = await User.findById(conversation.customer._id).populate('website');
+  const { website } = customer;
   const wantsEmail = customer.preferences?.emailNotifications !== false;
-  if (!customer.email || !customer.emailVerified || !wantsEmail) return;
+  // In the chat bubble people enter an address for this one purpose.
+  const to = website ? customer.contactEmail : customer.emailVerified && customer.email;
+  if (!to || !wantsEmail) return;
 
   // One email until they read the conversation, however many replies follow.
   const claimed = await Conversation.updateOne(
@@ -69,11 +72,14 @@ async function emailMissedReply(conversation, sender, preview) {
     { $set: { customerEmailedAt: new Date() } },
   );
   if (claimed.modifiedCount === 0) return;
-  await mailer.sendMissedReply(customer, {
-    conversationId: conversation.id,
-    agentName: sender.displayName,
-    preview,
-  });
+  const reply = { agentName: sender.displayName, preview };
+  if (website) {
+    // The chat is in the browser they used there. The end of the address opens it.
+    const link = `${conversation.page?.url ?? website.origins[0]}#baatein`;
+    await mailer.sendMissedWebsiteReply(to, customer, { ...reply, websiteName: website.name, link });
+  } else {
+    await mailer.sendMissedReply(customer, { ...reply, conversationId: conversation.id });
+  }
 }
 
 function start() {

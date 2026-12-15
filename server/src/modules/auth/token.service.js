@@ -86,6 +86,19 @@ async function rotateSession(refreshToken) {
   };
 }
 
+// For the chat bubble on other websites. Their cookies are blocked there, so every
+// open tab has its own copy of the token, and it cannot change with each use.
+async function resumeSession(refreshToken) {
+  const [sessionId, tokenSecret] = (refreshToken ?? '').split('.');
+  if (!/^[0-9a-f]{24}$/.test(sessionId) || !tokenSecret) throw unauthorized();
+  const session = await Session.findOneAndUpdate(
+    { _id: sessionId, tokenHash: sha256(tokenSecret), revokedAt: null, expiresAt: { $gt: new Date() } },
+    { $set: { expiresAt: new Date(Date.now() + SESSION_MS) } },
+  ).populate('user');
+  if (!session?.user || session.user.disabledAt) throw unauthorized();
+  return { ...(await signAccessToken(session.user._id, sessionId)), user: session.user };
+}
+
 async function revokeSession(sessionId) {
   await Session.updateOne({ _id: sessionId }, { $set: { revokedAt: new Date() } });
   events.emit('session.revoked', { sessionId: String(sessionId) });
@@ -101,6 +114,7 @@ module.exports = {
   verifyAccessToken,
   startSession,
   rotateSession,
+  resumeSession,
   revokeSession,
   revokeUserSessions,
 };

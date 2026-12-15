@@ -36,4 +36,7 @@ const loginLimiter = limiter('login', {
 // Keeps anyone from flooding a mailbox with links.
 const emailLimiter = limiter('email', { windowMs: minutes(60), limit: 5, key: accountKey });
 
-module.exports = { apiLimiter, authLimiter, loginLimiter, emailLimiter };
+// A person needs this once, but an office can share one address.
+const visitorLimiter = limiter('visitor', { windowMs: minutes(15), limit: 30 });
+
+module.exports = { apiLimiter, authLimiter, loginLimiter, emailLimiter, visitorLimiter };

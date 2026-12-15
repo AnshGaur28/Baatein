@@ -41,7 +41,7 @@ const VIEWS = {
 
 async function searchFilter(text) {
   const pattern = new RegExp(escapeRegex(text), 'i');
-  const customers = await User.find({ role: 'customer', $or: [{ name: pattern }, { email: pattern }] })
+  const customers = await User.find({ role: 'customer', $or: [{ name: pattern }, { email: pattern }, { contactEmail: pattern }] })
     .select('_id')
     .limit(100);
   return { $or: [{ subject: pattern }, { customer: { $in: customers.map((customer) => customer._id) } }] };

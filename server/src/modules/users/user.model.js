@@ -20,6 +20,12 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ROLES, required: true, default: 'customer' },
     avatarUrl: String,
     mobile: String,
+    // Only people who write through the chat bubble of a website have these.
+    website: { type: mongoose.Schema.Types.ObjectId, ref: 'Website' },
+    // Their id on that website, when it told us who is signed in there.
+    externalId: String,
+    // Nobody can sign in with it, so several people may enter the same one.
+    contactEmail: { type: String, trim: true, lowercase: true },
     disabledAt: Date,
     lastSeenAt: Date,
     preferences: {
@@ -33,6 +39,10 @@ userSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { email:
 userSchema.index(
   { 'identities.provider': 1, 'identities.providerId': 1 },
   { unique: true, partialFilterExpression: { 'identities.providerId': { $type: 'string' } } },
+);
+userSchema.index(
+  { website: 1, externalId: 1 },
+  { unique: true, partialFilterExpression: { externalId: { $type: 'string' } } },
 );
 userSchema.index({ role: 1, name: 1 });
 

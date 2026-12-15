@@ -23,6 +23,7 @@ const AdminLayout = page(() => import('./features/admin/AdminLayout'), 'AdminLay
 const OverviewPage = page(() => import('./features/admin/OverviewPage'), 'OverviewPage');
 const TeamPage = page(() => import('./features/admin/TeamPage'), 'TeamPage');
 const ConversationsPage = page(() => import('./features/admin/ConversationsPage'), 'ConversationsPage');
+const WebsitesPage = page(() => import('./features/admin/WebsitesPage'), 'WebsitesPage');
 const SettingsPage = page(() => import('./features/admin/SettingsPage'), 'SettingsPage');
 const AccountPage = page(() => import('./features/account/AccountPage'), 'AccountPage');
 const PrivacyPage = page(() => import('./features/legal/PrivacyPage'), 'PrivacyPage');
@@ -71,6 +72,7 @@ export function App() {
                   <Route index element={<OverviewPage />} />
                   <Route path="team" element={<TeamPage />} />
                   <Route path="conversations" element={<ConversationsPage />} />
+                  <Route path="websites" element={<WebsitesPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                 </Route>
               </Route>

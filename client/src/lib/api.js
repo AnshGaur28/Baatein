@@ -15,9 +15,15 @@ let token = null;
 let expiresAt = 0;
 let refreshing = null;
 let signedOutListener = () => {};
+let renew = () => send('/auth/refresh', { method: 'POST' });
 
 export const onSignedOut = (listener) => {
   signedOutListener = listener;
+};
+
+// The chat bubble on other websites cannot use the cookie.
+export const renewWith = (request) => {
+  renew = request;
 };
 
 export function acceptSession(session) {
@@ -51,7 +57,7 @@ async function send(path, { method = 'GET', body, signal } = {}) {
 
 // Requests that fail together share one refresh.
 export function refreshSession() {
-  refreshing ??= send('/auth/refresh', { method: 'POST' })
+  refreshing ??= renew()
     .then((session) => {
       const user = acceptSession(session);
       if (!user) signedOutListener();

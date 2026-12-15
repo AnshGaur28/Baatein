@@ -35,6 +35,7 @@ erDiagram
   CONVERSATION ||--o{ MESSAGE : contains
   MESSAGE |o--o| FILE : has
   USER ||--o{ NOTIFICATION : receives
+  WEBSITE |o--o{ USER : "is visited by"
 ```
 
 - A message is a text, a file, a note for the team or an event such as "Asha joined". All of them share one timeline.
@@ -81,6 +82,30 @@ sequenceDiagram
 - **In order.** The outbox sends one message after the other and waits while the connection is down.
 - **Nothing missed.** After a reconnect the client loads the conversation again instead of trusting that it saw every event.
 
+## The chat bubble on other websites
+
+```mermaid
+sequenceDiagram
+  participant P as Page of the website
+  participant L as widget.js
+  participant F as Frame with the chat
+  participant S as Server
+  P->>L: loads the script
+  L->>S: settings of this website, checked by address
+  L->>P: draws the bubble
+  Note over L,F: when it is opened, or an earlier chat exists
+  L->>F: start, with the saved token or a signed identity
+  F->>S: session
+  F->>S: first message creates the visitor
+  F->>L: token to keep, unread count
+```
+
+- `widget.js` is small and has no dependencies. The chat is a page of ours in a frame and reuses the screens, the socket and the outbox of the app. The two talk with `postMessage`, and both check who they are talking to.
+- A visitor is a customer without a login who belongs to one website. They are created with the first message, so people who only look around leave nothing behind.
+- The website can pass on who is signed in there as a JWT, signed by its server with the secret of that website. The same person then gets the same chats on every device, and a chat from before signing in comes along.
+
+Why it works this way is in [decision 5](adr/0005-chat-bubble.md).
+
 ## Security
 
 - The access token lasts 15 minutes and lives in memory only. The refresh token is an httpOnly cookie, changes with each use and is stored as a hash. If an old one shows up again, the session ends.
@@ -88,6 +113,7 @@ sequenceDiagram
 - Google and X use PKCE and a signed state, and Google also a nonce. A login is only linked to an existing account through an address the provider has verified.
 - Files have an allowed type and size that are part of the signed link. Their bucket is private, and links to it last 5 minutes.
 - Input is checked with zod, and messages are rendered as text, never as HTML.
+- Only the page for the chat bubble can be shown in a frame, and only by the addresses an admin entered. All other pages refuse it.
 - Rate limits apply per address, and for logins also per account.
 - On AWS the load balancer has no public address. Every role can only do what its part needs.
 
@@ -116,5 +142,6 @@ What breaks when something fails:
 - **Events only live in memory.** If a task crashes right after saving a message, its email or notification is lost. An outbox collection or a change stream would close this gap.
 - **Presence asks every task.** That is simple and always right, but with hundreds of tasks a counter in Redis would be cheaper.
 - **Search** uses a regular expression over subject, name and address. It does not search inside messages and needs a search index once there are many customers.
+- **Visitors are never removed** by themselves, and an admin cannot block one yet.
 - **Uploaded files that were never sent** lose their database entry after a day, but the object stays in S3. Files are not scanned for viruses.
-- **Not there yet:** automatic assignment, opening hours, a widget for other websites, several companies in one installation, deleting an account, and tracing across services.
+- **Not there yet:** automatic assignment, opening hours, several companies in one installation, deleting an account, and tracing across services.
