@@ -4,19 +4,31 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const net = require('node:net');
 const supertest = require('supertest');
 const { io: connect } = require('socket.io-client');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const { uuid, eventually } = require('./helpers');
 
 const skip = process.env.TEST_REDIS_URL ? false : 'TEST_REDIS_URL is not set';
-const PORTS = [45101, 45102];
+// Fixed numbers can clash with other connections on the machine, so the
+// system picks two free ports.
+const PORTS = [];
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const probe = net.createServer().once('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
 const servers = [];
 let mongo;
 
 before(async () => {
   if (skip) return;
   mongo = await MongoMemoryServer.create();
+  PORTS.push(await freePort(), await freePort());
   for (const port of PORTS) {
     servers.push(
       spawn('node', [path.join(__dirname, '../src/index.js')], {
