@@ -4,6 +4,10 @@ All notable changes to this project are written down here. The format follows [K
 
 ## [Unreleased]
 
+### Added
+
+- A chat bubble for other websites. Admins add a website under Admin, Websites and paste one line into its pages. Visitors chat without an account, and the website can tell who is signed in there with a signed token.
+
 ### Changed
 
 - The app is now called Baatein. The migration renames the company name too, unless an admin already chose another one.

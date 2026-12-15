@@ -6,7 +6,7 @@ const publicUser = (user) =>
 const staffUser = (user) =>
   user && {
     ...publicUser(user),
-    email: user.email ?? null,
+    email: user.email ?? user.contactEmail ?? null,
     emailVerified: user.emailVerified,
     mobile: user.mobile ?? null,
     createdAt: user.createdAt ?? user._id.getTimestamp(),

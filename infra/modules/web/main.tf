@@ -25,6 +25,18 @@ locals {
   buckets        = toset(["web", "uploads"])
   url            = "https://${local.has_domain ? var.domain_name : aws_cloudfront_distribution.this.domain_name}"
   uploads_origin = "https://${aws_s3_bucket.this["uploads"].bucket_regional_domain_name}"
+
+  content_security_policy = [
+    "default-src 'self'",
+    # Profile pictures come from Google and X
+    "img-src 'self' data: blob: ${local.uploads_origin} https://*.googleusercontent.com https://pbs.twimg.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    "connect-src 'self' ${local.uploads_origin}",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ]
 }
 
 resource "aws_s3_bucket" "this" {
@@ -125,6 +137,7 @@ resource "aws_cloudfront_function" "spa" {
   code    = <<-JS
     function handler(event) {
       var request = event.request;
+      if (request.uri === '/widget') request.uri = '/widget.html';
       if (!/\.[a-zA-Z0-9]+$/.test(request.uri)) request.uri = '/index.html';
       return request;
     }
@@ -148,19 +161,8 @@ resource "aws_cloudfront_response_headers_policy" "this" {
 
   security_headers_config {
     content_security_policy {
-      content_security_policy = join("; ", [
-        "default-src 'self'",
-        # Profile pictures come from Google and X
-        "img-src 'self' data: blob: ${local.uploads_origin} https://*.googleusercontent.com https://pbs.twimg.com",
-        "style-src 'self' 'unsafe-inline'",
-        "font-src 'self' data:",
-        "connect-src 'self' ${local.uploads_origin}",
-        "object-src 'none'",
-        "base-uri 'self'",
-        "form-action 'self'",
-        "frame-ancestors 'none'",
-      ])
-      override = true
+      content_security_policy = join("; ", concat(local.content_security_policy, ["frame-ancestors 'none'"]))
+      override                = true
     }
     strict_transport_security {
       access_control_max_age_sec = 31536000
@@ -173,6 +175,31 @@ resource "aws_cloudfront_response_headers_policy" "this" {
     frame_options {
       frame_option = "DENY"
       override     = true
+    }
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = true
+    }
+  }
+}
+
+# The chat inside the bubble may be shown in a frame. CloudFront does not know the
+# list of websites, so here only the page itself checks who is around it.
+resource "aws_cloudfront_response_headers_policy" "widget" {
+  name = "${var.name}-widget"
+
+  security_headers_config {
+    content_security_policy {
+      content_security_policy = join("; ", concat(local.content_security_policy, ["frame-ancestors https:"]))
+      override                = true
+    }
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      include_subdomains         = true
+      override                   = true
+    }
+    content_type_options {
+      override = true
     }
     referrer_policy {
       referrer_policy = "strict-origin-when-cross-origin"
@@ -232,6 +259,22 @@ resource "aws_cloudfront_distribution" "this" {
       cached_methods           = ["GET", "HEAD"]
       cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
       origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_except_host.id
+    }
+  }
+
+  ordered_cache_behavior {
+    path_pattern               = "/widget"
+    target_origin_id           = "web"
+    viewer_protocol_policy     = "redirect-to-https"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    compress                   = true
+    cache_policy_id            = data.aws_cloudfront_cache_policy.optimized.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.widget.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa.arn
     }
   }
 

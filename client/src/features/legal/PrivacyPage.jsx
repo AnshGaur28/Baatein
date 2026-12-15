@@ -5,7 +5,7 @@ import { usePublicConfig, textLink } from '../auth/AuthLayout';
 import { usePageTitle } from '../../lib/hooks';
 
 const CONTACT = 'ansh28.dinesh30@gmail.com';
-const UPDATED = '15 December 2026';
+const UPDATED = '16 December 2026';
 
 function Section({ title, children }) {
   return (
@@ -44,6 +44,7 @@ export function PrivacyPage() {
               <li><strong>Your account:</strong> name and email address. Your password is stored only as a one-way hash, so nobody can read it.</li>
               <li><strong>If you sign in with Google:</strong> your name, email address and Google account ID. We never see your Google password.</li>
               <li><strong>Your conversations:</strong> the messages, the files you attach, read receipts and the rating you give at the end.</li>
+              <li><strong>If you write in the chat bubble of another website:</strong> your messages and the page you wrote from, under a made-up name. Your email address only if you enter it, or your name and email address if you are signed in on that website. A key in your browser brings the chat back on your next visit.</li>
               <li><strong>Login sessions:</strong> one cookie that keeps you signed in. A message you have not sent yet is kept only in your own browser.</li>
               <li><strong>Technical logs:</strong> the time, address and result of each request, kept for a short time to find errors and stop abuse.</li>
             </ul>

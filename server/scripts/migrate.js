@@ -12,6 +12,7 @@ const models = [
   require('../src/modules/messages/message.model'),
   require('../src/modules/files/file.model'),
   require('../src/modules/notifications/notification.model'),
+  require('../src/modules/websites/website.model'),
 ];
 
 // Version 1 called customers "client", kept connection state on the user and

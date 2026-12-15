@@ -76,4 +76,22 @@ const sendMissedReply = (customer, { conversationId, agentName, preview }) =>
     footer: 'You can switch off these emails under Account.',
   }));
 
-module.exports = { sendVerifyEmail, sendPasswordReset, sendInvite, sendMissedReply, inviteLink };
+const sendMissedWebsiteReply = (to, customer, { agentName, websiteName, preview, link }) =>
+  send(to, () => ({
+    subject: `${agentName} from ${websiteName} replied`,
+    greeting: `Hi ${customer.displayName},`,
+    lines: [`${agentName} answered your message on ${websiteName}:`],
+    quote: preview,
+    button: 'Open the chat',
+    link,
+    footer: 'You get this because you asked for the answer by email. Open the link in the browser you wrote from.',
+  }));
+
+module.exports = {
+  sendVerifyEmail,
+  sendPasswordReset,
+  sendInvite,
+  sendMissedReply,
+  sendMissedWebsiteReply,
+  inviteLink,
+};

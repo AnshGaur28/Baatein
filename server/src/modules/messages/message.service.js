@@ -3,6 +3,7 @@ const timeline = require('./timeline');
 const { Conversation } = require('../conversations/conversation.model');
 const conversationService = require('../conversations/conversation.service');
 const fileService = require('../files/file.service');
+const websiteService = require('../websites/website.service');
 const events = require('../../lib/events');
 const { conflict, forbidden, tooMany } = require('../../lib/errors');
 
@@ -22,7 +23,7 @@ async function list(user, conversationId, before) {
 
 const findSent = (user, clientId) => Message.findOne({ sender: user._id, clientId }).populate(DETAILS);
 
-async function startConversation(customer, { body, clientId }) {
+async function startConversation(customer, { body, clientId, page }) {
   if (customer.isStaff) throw forbidden('Only customers can start a conversation');
   const sent = await findSent(customer, clientId);
   if (sent) return conversationService.getForUser(customer, sent.conversation);
@@ -34,6 +35,10 @@ async function startConversation(customer, { body, clientId }) {
   const conversation = await Conversation.create({
     customer: customer._id,
     subject: body.replace(/\s+/g, ' ').slice(0, 120),
+    ...(customer.website && {
+      website: customer.website,
+      page: await websiteService.pageOf(customer.website, page),
+    }),
     lastMessageAt: new Date(),
   });
   await send(customer, { conversationId: conversation.id, kind: 'text', body, clientId });

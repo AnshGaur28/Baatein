@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useQueryClient } from '@tanstack/react-query';
 import { acceptSession, api, onSignedOut, refreshSession } from '../../lib/api';
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export const isStaff = (user) => user?.role === 'agent' || user?.role === 'admin';

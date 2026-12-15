@@ -4,6 +4,7 @@ const PAGES = [
   ['/admin', 'Overview'],
   ['/admin/team', 'Team'],
   ['/admin/conversations', 'Conversations'],
+  ['/admin/websites', 'Websites'],
   ['/admin/settings', 'Settings'],
 ];
 

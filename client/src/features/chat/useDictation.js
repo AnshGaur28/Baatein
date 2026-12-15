@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-export const canDictate = Boolean(Recognition);
+// Browsers do not let the chat bubble on other websites use the microphone.
+export const canDictate = Boolean(Recognition) && window.parent === window;
 
 const ERRORS = {
   'not-allowed': 'Allow the microphone in your browser to dictate',

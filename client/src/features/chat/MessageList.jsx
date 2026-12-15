@@ -69,6 +69,7 @@ export function MessageList({ conversation, query, viewer }) {
                     <Message
                       message={message}
                       own={sides(message.sender)}
+                      name={message.sender.id === viewer.id ? 'You' : message.sender.name}
                       first={newDay || !continues(previous, message)}
                       receipt={message === lastOwn && sending.length === 0 && receiptOf(message, readAt)}
                     />
@@ -117,7 +118,7 @@ const bubble = {
   note: 'bg-note text-note-ink border border-note-line',
 };
 
-function Message({ message, own, first, receipt }) {
+function Message({ message, own, name, first, receipt }) {
   const style = message.kind === 'note' ? 'note' : own ? 'own' : 'other';
   return (
     <article className={`flex gap-2.5 ${own ? 'flex-row-reverse' : ''} ${first ? 'mt-4' : 'mt-1'}`}>
@@ -125,7 +126,7 @@ function Message({ message, own, first, receipt }) {
       <div className={`flex max-w-[82%] min-w-0 flex-col sm:max-w-[72%] ${own ? 'items-end' : 'items-start'}`}>
         {first && (
           <p className="mb-1 text-xs text-muted">
-            <span className="font-semibold text-ink">{message.sender.name}</span>{' '}
+            <span className="font-semibold text-ink">{name}</span>{' '}
             {message.kind === 'note' && 'left a note for the team '}
             <time dateTime={message.createdAt} title={formatMoment(message.createdAt)}>
               {formatTime(message.createdAt)}

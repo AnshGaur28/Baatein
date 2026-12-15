@@ -18,6 +18,7 @@ const listQuery = z.object({
 const startBody = z.object({
   body: z.string().trim().min(1, 'Write a message first').max(5000, 'That message is too long'),
   clientId: z.uuid(),
+  page: z.object({ url: z.string().max(2000), title: z.string().trim().max(200) }).optional(),
 });
 const transferBody = z.object({ agentId: objectId, note: z.string().trim().max(5000).optional() });
 const ratingBody = z.object({
