@@ -11,7 +11,7 @@ services:
     environment:
       NODE_ENV: development
       APP_URL: http://localhost:8080
-      MONGO_URI: mongodb://mongo:27017/chatapp?replicaSet=rs0
+      MONGO_URI: mongodb://mongo:27017/baatein?replicaSet=rs0
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:-only-for-trying-it-out-on-this-computer}
       TRUST_PROXY_HOPS: 1
@@ -22,7 +22,7 @@ services:
       redis: { condition: service_healthy }
 
   # A replica set of one, so it behaves like Atlas. From this computer:
-  # mongodb://127.0.0.1:27017/chatapp?directConnection=true
+  # mongodb://127.0.0.1:27017/baatein?directConnection=true
   mongo:
     image: mongo:8
     command: [--replSet, rs0, --bind_ip_all]

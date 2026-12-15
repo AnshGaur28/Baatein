@@ -95,7 +95,7 @@ function NewConversation() {
   const [body, setBody] = useState(() => session.get(DRAFT) ?? '');
   // Kept between attempts, so a lost answer does not open a second conversation.
   const [clientId] = useState(() => crypto.randomUUID());
-  usePageTitle(`New conversation · ${config?.companyName ?? 'Chatapp'}`);
+  usePageTitle(`New conversation · ${config?.companyName ?? 'Baatein'}`);
 
   const start = useMutation({
     mutationFn: () => api.post('/conversations', { body, clientId }),

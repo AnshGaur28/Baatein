@@ -18,7 +18,7 @@ function Section({ title, children }) {
 
 export function PrivacyPage() {
   const { data: config } = usePublicConfig();
-  const company = config?.companyName ?? 'Chatapp';
+  const company = config?.companyName ?? 'Baatein';
   usePageTitle(`Privacy policy · ${company}`);
 
   return (

@@ -8,7 +8,7 @@ const supertest = require('supertest');
 const { startServer } = require('./helpers');
 
 let app;
-const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatapp-client-'));
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'baatein-client-'));
 
 before(async () => {
   fs.mkdirSync(path.join(directory, 'assets'));

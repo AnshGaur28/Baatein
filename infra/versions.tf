@@ -8,7 +8,7 @@ terraform {
 
   # Bucket and region come from backend.hcl, see README.md
   backend "s3" {
-    key          = "chatapp/terraform.tfstate"
+    key          = "baatein/terraform.tfstate"
     encrypt      = true
     use_lockfile = true
   }

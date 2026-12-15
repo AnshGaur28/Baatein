@@ -15,7 +15,7 @@ variable "region" {
 
 variable "project" {
   type    = string
-  default = "chatapp"
+  default = "baatein"
 }
 
 provider "aws" {

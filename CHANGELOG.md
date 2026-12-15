@@ -4,6 +4,11 @@ All notable changes to this project are written down here. The format follows [K
 
 ## [Unreleased]
 
+### Changed
+
+- The app is now called Baatein. The migration renames the company name too, unless an admin already chose another one.
+- A privacy policy page, linked from the start and sign-in pages.
+
 ## [2.0.0] - 2026-12-15
 
 A new version of the whole app. It needs a database migration, see [Update from version 1](README.md#update-from-version-1).
