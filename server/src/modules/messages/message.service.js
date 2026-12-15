@@ -5,6 +5,7 @@ const conversationService = require('../conversations/conversation.service');
 const fileService = require('../files/file.service');
 const websiteService = require('../websites/website.service');
 const events = require('../../lib/events');
+const { describeDevice } = require('../../lib/device');
 const { conflict, forbidden, tooMany } = require('../../lib/errors');
 
 const PAGE = 40;
@@ -23,7 +24,7 @@ async function list(user, conversationId, before) {
 
 const findSent = (user, clientId) => Message.findOne({ sender: user._id, clientId }).populate(DETAILS);
 
-async function startConversation(customer, { body, clientId, page }) {
+async function startConversation(customer, { body, clientId, page }, userAgent) {
   if (customer.isStaff) throw forbidden('Only customers can start a conversation');
   const sent = await findSent(customer, clientId);
   if (sent) return conversationService.getForUser(customer, sent.conversation);
@@ -38,6 +39,7 @@ async function startConversation(customer, { body, clientId, page }) {
     ...(customer.website && {
       website: customer.website,
       page: await websiteService.pageOf(customer.website, page),
+      device: describeDevice(userAgent),
     }),
     lastMessageAt: new Date(),
   });
@@ -90,7 +92,7 @@ async function updateConversation(conversation, sender, message) {
     conversation._id,
     { $set: set, $inc: fromStaff ? { unreadByCustomer: 1 } : { unreadByStaff: 1 } },
     { returnDocument: 'after' },
-  ).populate(conversationService.PEOPLE);
+  ).populate(conversationService.RELATED);
   // Looked at after the update, because an agent may have resolved it a moment ago.
   if (!fromStaff && updated.status === 'resolved') updated = (await reopen(updated, sender)) ?? updated;
   events.emit('conversation.changed', { conversation: updated });
@@ -101,7 +103,7 @@ async function reopen({ _id }, customer) {
     { _id, status: 'resolved' },
     { $set: { status: 'open', assignee: null }, $unset: { resolvedAt: 1, resolvedBy: 1 } },
     { returnDocument: 'after' },
-  ).populate(conversationService.PEOPLE);
+  ).populate(conversationService.RELATED);
   if (conversation) {
     const body = `${customer.displayName} reopened the conversation`;
     await timeline.add({ conversation, sender: customer, kind: 'event', body });

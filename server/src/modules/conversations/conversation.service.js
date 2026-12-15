@@ -6,14 +6,14 @@ const events = require('../../lib/events');
 const { badRequest, conflict, forbidden, notFound } = require('../../lib/errors');
 
 const PAGE = 30;
-const PEOPLE = ['customer', 'assignee'];
+const RELATED = ['customer', 'assignee', 'website'];
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Staff can open every conversation, customers only their own. Others get the
 // same answer as for a conversation that does not exist.
 async function getForUser(user, conversationId) {
-  const conversation = await Conversation.findById(conversationId).populate(PEOPLE);
+  const conversation = await Conversation.findById(conversationId).populate(RELATED);
   const allowed = conversation && (user.isStaff || conversation.customer._id.equals(user._id));
   if (!allowed) throw notFound('Conversation not found');
   return conversation;
@@ -47,10 +47,13 @@ async function searchFilter(text) {
   return { $or: [{ subject: pattern }, { customer: { $in: customers.map((customer) => customer._id) } }] };
 }
 
-async function list(user, { view, search, customerId, cursor }) {
+// "none" is for conversations that started in the app itself.
+const websiteFilter = (websiteId) => (websiteId ? { website: websiteId === 'none' ? null : websiteId } : {});
+
+async function list(user, { view, search, customerId, websiteId, cursor }) {
   const filters = [];
   if (user.isStaff) {
-    filters.push(VIEWS[view](user));
+    filters.push(VIEWS[view](user), websiteFilter(websiteId));
     if (customerId) filters.push({ customer: customerId });
     if (search) filters.push(await searchFilter(search));
   } else {
@@ -61,15 +64,16 @@ async function list(user, { view, search, customerId, cursor }) {
   const found = await Conversation.find({ $and: filters })
     .sort({ lastMessageAt: -1, _id: -1 })
     .limit(PAGE + 1)
-    .populate(PEOPLE);
+    .populate(RELATED);
   const items = found.slice(0, PAGE);
   return { items, nextCursor: found.length > PAGE ? encodeCursor(items.at(-1)) : null };
 }
 
-async function counts(user) {
+async function counts(user, { websiteId }) {
+  const website = websiteFilter(websiteId);
   const [queue, mine, team, mineUnread] = await Promise.all([
-    ...['queue', 'mine', 'team'].map((view) => Conversation.countDocuments(VIEWS[view](user))),
-    Conversation.countDocuments({ ...VIEWS.mine(user), unreadByStaff: { $gt: 0 } }),
+    ...['queue', 'mine', 'team'].map((view) => Conversation.countDocuments({ ...VIEWS[view](user), ...website })),
+    Conversation.countDocuments({ ...VIEWS.mine(user), ...website, unreadByStaff: { $gt: 0 } }),
   ]);
   return { queue, mine, team, mineUnread };
 }
@@ -79,7 +83,7 @@ async function counts(user) {
 async function change(conversationId, expected, update) {
   const conversation = await Conversation.findOneAndUpdate({ _id: conversationId, ...expected }, update, {
     returnDocument: 'after',
-  }).populate(PEOPLE);
+  }).populate(RELATED);
   if (!conversation) throw conflict('Somebody else just changed this conversation');
   return conversation;
 }
@@ -178,7 +182,7 @@ async function markRead(user, conversationId) {
     conversation._id,
     { $set: update },
     { returnDocument: 'after', timestamps: false },
-  ).populate(PEOPLE);
+  ).populate(RELATED);
   events.emit('conversation.changed', { conversation: updated });
 }
 
@@ -190,13 +194,13 @@ async function releaseAll(agentId) {
       { _id, assignee: agentId, status: 'assigned' },
       { $set: { status: 'open', assignee: null } },
       { returnDocument: 'after' },
-    ).populate(PEOPLE);
+    ).populate(RELATED);
     if (conversation) events.emit('conversation.changed', { conversation });
   }
 }
 
 module.exports = {
-  PEOPLE,
+  RELATED,
   getForUser,
   list,
   counts,

@@ -4,7 +4,7 @@ import { Avatar, Status } from '../../components/ui';
 import { formatDate, formatMoment, plural } from '../../lib/format';
 
 export function CustomerDetails({ conversation, online }) {
-  const { customer, rating } = conversation;
+  const { customer, rating, website, page, device } = conversation;
   const history = useConversationList({ view: 'all', customerId: customer.id });
   const others = (history.data?.pages[0].items ?? []).filter((item) => item.id !== conversation.id);
 
@@ -22,7 +22,14 @@ export function CustomerDetails({ conversation, online }) {
         {customer.mobile}
       </a>
     )],
-    ['Customer since', formatDate(customer.createdAt)],
+    ['Website', website?.name],
+    ['Wrote from', page && (
+      <a href={page.url} target="_blank" rel="noopener noreferrer" className="break-words underline underline-offset-2">
+        {page.title || page.url}
+      </a>
+    )],
+    ['Device', device],
+    [website ? 'First chat' : 'Customer since', formatDate(customer.createdAt)],
     ['Last seen', !online && customer.lastSeenAt && formatMoment(customer.lastSeenAt)],
     ['Conversation started', formatMoment(conversation.createdAt)],
   ].filter(([, value]) => value);

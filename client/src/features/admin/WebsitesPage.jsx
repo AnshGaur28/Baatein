@@ -149,6 +149,7 @@ function WebsiteForm({ saved, onSaved }) {
     onSuccess: () => {
       showToast('Saved');
       onSaved();
+      queryClient.invalidateQueries({ queryKey: ['websites'] });
       return queryClient.invalidateQueries({ queryKey: KEY });
     },
   });

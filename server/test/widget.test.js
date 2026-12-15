@@ -233,3 +233,49 @@ test('the old secret stops working when it is replaced', async () => {
   await widget('/session', { identity: await sign({ sub: 'a' }, { key: before.secret }) }, other.key).expect(400);
   await widget('/session', { identity: await sign({ sub: 'a' }, { key: replaced.secret }) }, other.key).expect(200);
 });
+
+test('the team filters by website and sees where somebody wrote from', async () => {
+  const other = (await admin.post('/admin/websites', { ...form, name: 'A second shop' })).body;
+  const visitor = (await widget('/visitors', {}, other.key).expect(201)).body;
+  const { body: started } = await as(visitor, 'post', '/conversations')
+    .set('user-agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Version/19.0 Mobile Safari/604.1')
+    .send({ body: 'From my phone', clientId: uuid(), page: { url: `${SHOP}/kettle`, title: 'Kettle' } })
+    .expect(201);
+  assert.equal(started.device, undefined, 'only the team sees these');
+
+  const customer = await app.createPerson('customer');
+  const { body: direct } = await customer.post('/conversations', { body: 'In the app', clientId: uuid() });
+
+  const ids = async (query) => (await agent.get(`/conversations?${query}`).expect(200)).body.items.map(({ id }) => id);
+  assert.deepEqual(await ids(`websiteId=${other.id}`), [started.id]);
+  assert.deepEqual(await ids('websiteId=none'), [direct.id]);
+  assert.ok((await ids('')).includes(started.id));
+  const { body: counts } = await agent.get(`/conversations/counts?websiteId=${other.id}`).expect(200);
+  assert.deepEqual(counts, { queue: 1, mine: 0, team: 0, mineUnread: 0 });
+
+  const { body: seen } = await agent.get(`/conversations/${started.id}`).expect(200);
+  assert.deepEqual(seen.website, { id: other.id, name: 'A second shop' });
+  assert.deepEqual(seen.page, { url: `${SHOP}/kettle`, title: 'Kettle' });
+  assert.equal(seen.device, 'Safari on iPhone');
+  assert.equal((await agent.get(`/conversations/${direct.id}`)).body.website, null);
+
+  const { body: names } = await agent.get('/conversations/websites').expect(200);
+  assert.ok(names.some((item) => item.id === other.id));
+  assert.deepEqual(Object.keys(names[0]), ['id', 'name']);
+  await as(visitor, 'get', '/conversations/websites').expect(403);
+});
+
+test('devices are described in two words', () => {
+  const { describeDevice } = require('../src/lib/device');
+  const chrome = 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0';
+  for (const [userAgent, expected] of [
+    [`Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${chrome} Safari/537.36 Edg/140.0.0.0`, 'Edge on Windows'],
+    [`Mozilla/5.0 (Linux; Android 15; Pixel 9) ${chrome} Mobile Safari/537.36`, 'Chrome on Android'],
+    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/19.0 Safari/605.1.15', 'Safari on macOS'],
+    ['Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0', 'Firefox on Linux'],
+    ['curl/8.0', undefined],
+    [undefined, undefined],
+  ]) {
+    assert.equal(describeDevice(userAgent), expected);
+  }
+});

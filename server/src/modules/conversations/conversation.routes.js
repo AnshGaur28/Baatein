@@ -4,15 +4,18 @@ const conversationService = require('./conversation.service');
 const { forUser } = require('./conversation.view');
 const messageService = require('../messages/message.service');
 const messageView = require('../messages/message.view');
+const websiteService = require('../websites/website.service');
 const presence = require('../../realtime/presence');
 const { authenticate, requireStaff } = require('../../middleware/authenticate');
 const { validate, objectId } = require('../../lib/validate');
 
 const byId = { params: z.object({ id: objectId }) };
+const websiteId = z.union([objectId, z.literal('none')]).optional();
 const listQuery = z.object({
   view: z.enum(['queue', 'mine', 'team', 'resolved', 'all']).default('all'),
   search: z.string().trim().max(100).optional(),
   customerId: objectId.optional(),
+  websiteId,
   cursor: z.string().max(100).optional(),
 });
 const startBody = z.object({
@@ -35,12 +38,16 @@ router.get('/', validate({ query: listQuery }), async (req, res) => {
 });
 
 router.post('/', validate({ body: startBody }), async (req, res) => {
-  const conversation = await messageService.startConversation(req.user, req.input.body);
+  const conversation = await messageService.startConversation(req.user, req.input.body, req.get('user-agent'));
   res.status(201).json(forUser(req.user, conversation));
 });
 
-router.get('/counts', requireStaff, async (req, res) => {
-  res.json(await conversationService.counts(req.user));
+router.get('/counts', requireStaff, validate({ query: z.object({ websiteId }) }), async (req, res) => {
+  res.json(await conversationService.counts(req.user, req.input.query));
+});
+
+router.get('/websites', requireStaff, async (_req, res) => {
+  res.json(await websiteService.names());
 });
 
 router.get('/:id', validate(byId), async (req, res) => {

@@ -22,6 +22,9 @@ const forStaff = (conversation) => ({
   ...shared(conversation),
   unread: conversation.unreadByStaff,
   customer: staffUser(conversation.customer),
+  website: conversation.website ? { id: conversation.website.id, name: conversation.website.name } : null,
+  page: conversation.page ? { url: conversation.page.url, title: conversation.page.title } : null,
+  device: conversation.device ?? null,
 });
 
 const forUser = (user, conversation) => (user.isStaff ? forStaff(conversation) : forCustomer(conversation));
