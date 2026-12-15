@@ -1,29 +1,94 @@
-import './App.css'
-import { BrowserRouter as Router, Route , Routes} from 'react-router-dom';
-import SingleChat from './pages/singleChat.jsx';
-import LandingPage from './pages/landingPage.jsx';
-import AdminDashboard from './pages/adminDashboard.jsx';
-import AdminChatPanel from './pages/adminChatPanel.jsx';
-import LoginPage from './pages/loginPage.jsx';
-import ClientForm from './pages/clientForm.jsx';
-function App() {
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Toasts } from './components/toast';
+import { ButtonLink, Empty, Loading, LoadError } from './components/ui';
+import { useAuth } from './features/auth/AuthContext';
+import { RequireRole, SignedOutOnly } from './features/auth/guards';
+import {
+  ForgotPasswordPage,
+  InvitePage,
+  LoginPage,
+  ResetPasswordPage,
+  SignupPage,
+  VerifyEmailPage,
+} from './features/auth/pages';
+import { LandingPage } from './features/landing/LandingPage';
+
+// Visitors download only the start and sign-in pages, customers not the inbox.
+const page = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
+const AppShell = page(() => import('./components/AppShell'), 'AppShell');
+const ChatPage = page(() => import('./features/customer/ChatPage'), 'ChatPage');
+const InboxPage = page(() => import('./features/inbox/InboxPage'), 'InboxPage');
+const AdminLayout = page(() => import('./features/admin/AdminLayout'), 'AdminLayout');
+const OverviewPage = page(() => import('./features/admin/OverviewPage'), 'OverviewPage');
+const TeamPage = page(() => import('./features/admin/TeamPage'), 'TeamPage');
+const ConversationsPage = page(() => import('./features/admin/ConversationsPage'), 'ConversationsPage');
+const SettingsPage = page(() => import('./features/admin/SettingsPage'), 'SettingsPage');
+const AccountPage = page(() => import('./features/account/AccountPage'), 'AccountPage');
+
+export function App() {
+  const { status, error, restore } = useAuth();
+  if (status === 'loading') return <Loading className="min-h-dvh" />;
+  if (status === 'error') {
+    return (
+      <main className="grid min-h-dvh place-items-center">
+        <LoadError error={error} onRetry={restore} />
+      </main>
+    );
+  }
+
   return (
-    <Router>
     <>
-      <div className='app'>
+      <Suspense fallback={<Loading className="min-h-dvh" />}>
         <Routes>
-          <Route path='/' exact Component={LandingPage}/>
-          <Route path='/clientLogin' exact Component={ClientForm}/>
-          <Route path='/login' exact Component={LoginPage}/>
-          <Route   path='/singleChat' exact  Component={SingleChat}  />
-          <Route   path='/dashboard' exact  Component={AdminDashboard}  />
-          <Route path='/adminChatPanel/:roomId' exact Component={AdminChatPanel}/>
-          
+          <Route path="/" element={<LandingPage />} />
+          <Route element={<SignedOutOnly />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+          </Route>
+          {/* Google and X lead here. Signed in by now, or sent to the login page. */}
+          <Route path="/auth/callback" element={<SignedOutOnly />}>
+            <Route index element={<Navigate to="/login" replace />} />
+          </Route>
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/invite/:token" element={<InvitePage />} />
+
+          <Route element={<RequireRole roles={['customer', 'agent', 'admin']} />}>
+            <Route element={<AppShell />}>
+              <Route path="/account" element={<AccountPage />} />
+              <Route element={<RequireRole roles={['customer']} />}>
+                <Route path="/chat/:id?" element={<ChatPage />} />
+              </Route>
+              <Route element={<RequireRole roles={['agent', 'admin']} />}>
+                <Route path="/inbox/:id?" element={<InboxPage />} />
+              </Route>
+              <Route element={<RequireRole roles={['admin']} />}>
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<OverviewPage />} />
+                  <Route path="team" element={<TeamPage />} />
+                  <Route path="conversations" element={<ConversationsPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
+                </Route>
+              </Route>
+            </Route>
+          </Route>
+          <Route path="*" element={<NotFound />} />
         </Routes>
-      </div>
+      </Suspense>
+      <Toasts />
     </>
-    </Router>
-  )
+  );
 }
 
-export default App
+const NotFound = () => (
+  <main className="grid min-h-dvh place-items-center">
+    <Empty title="There is nothing here">
+      <p>The address may be wrong, or the page has moved.</p>
+      <ButtonLink to="/" variant="secondary" className="mt-4">
+        Go to the start page
+      </ButtonLink>
+    </Empty>
+  </main>
+);

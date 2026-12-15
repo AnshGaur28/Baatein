@@ -1,10 +1,115 @@
-.html {
-    height: 100%;
-}
-.root {
-    height : 100%;
-}
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+  --canvas: #eef2ef;
+  --surface: #ffffff;
+  --raised: #f5f8f6;
+  --line: #d3ddd7;
+  --ink: #14231d;
+  --muted: #52635b;
+  --pine: #0b5d4b;
+  --pine-hover: #094a3c;
+  --on-pine: #ffffff;
+  --pine-soft: #dcebe5;
+  --lamp: #f2682a;
+  --on-lamp: #2a0f02;
+  --note: #fff3d6;
+  --note-line: #e6ca85;
+  --note-ink: #5c4300;
+  --danger: #b3261e;
+  --danger-soft: #fbe9e7;
+  --series-started: #d9541e;
+  --series-resolved: #008a6c;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #0e1613;
+  --surface: #15211c;
+  --raised: #1b2a24;
+  --line: #2d4037;
+  --ink: #e6efea;
+  --muted: #9db0a7;
+  --pine: #5fd3b0;
+  --pine-hover: #82e0c4;
+  --on-pine: #06251c;
+  --pine-soft: #1c3a31;
+  --lamp: #ff8a50;
+  --on-lamp: #2a0f02;
+  --note: #33290f;
+  --note-line: #5d4c1f;
+  --note-ink: #f3dda0;
+  --danger: #ff9a90;
+  --danger-soft: #3b1d1a;
+  --series-started: #e0703c;
+  --series-resolved: #2f9e80;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-pine: var(--pine);
+  --color-pine-hover: var(--pine-hover);
+  --color-on-pine: var(--on-pine);
+  --color-pine-soft: var(--pine-soft);
+  --color-lamp: var(--lamp);
+  --color-on-lamp: var(--on-lamp);
+  --color-note: var(--note);
+  --color-note-line: var(--note-line);
+  --color-note-ink: var(--note-ink);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-series-started: var(--series-started);
+  --color-series-resolved: var(--series-resolved);
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+  }
+  body {
+    @apply font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--pine);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes lamp {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

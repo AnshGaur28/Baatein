@@ -1,0 +1,34 @@
+# The whole app as one free service on Render, see "Put it online for free" in
+# the README. The setup for AWS is in infra/.
+services:
+  - type: web
+    name: chatapp-support
+    runtime: node
+    plan: free
+    region: singapore
+    # The free plan has no separate step before a release, so the database is prepared here.
+    buildCommand: >-
+      npm ci --prefix client --include=dev && npm run build --prefix client &&
+      npm ci --prefix server --omit=dev &&
+      node server/scripts/migrate.js && node server/scripts/createFirstAdmin.js
+    startCommand: node server/src/index.js
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_DIR
+        value: client/dist
+      - key: TRUST_PROXY_HOPS
+        value: '3'
+      - key: JWT_SECRET
+        generateValue: true
+      # Render asks for these once
+      - key: MONGO_URI
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

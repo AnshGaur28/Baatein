@@ -1,2 +1,118 @@
 # Chatapp
-This is chatting application I am building using socket.io for a ticketing customer care system. 
+
+[![CI](https://github.com/AnshGaur28/Chatapp/actions/workflows/ci.yml/badge.svg)](https://github.com/AnshGaur28/Chatapp/actions/workflows/ci.yml)
+
+Live customer support chat. Customers write to the team from a web page, agents answer from a shared inbox, and admins look after the team and the numbers.
+
+Built with React, Express, Socket.IO and MongoDB. Ready to run on AWS with Terraform.
+
+![Shared inbox of the team](docs/images/inbox.png)
+
+| Start page | Admin panel |
+| --- | --- |
+| ![Start page](docs/images/start.png) | ![Admin overview](docs/images/admin.png) |
+
+## What it does
+
+**Customers**
+- Sign up with email, Google or X, then write the first message. No form to fill in.
+- See when the team is online, when somebody types and when a message was read.
+- Send pictures and documents, up to 10 MB each.
+- Keep writing while the connection is down. Messages go out in order once it returns.
+- Get an email when a reply arrives while they are away, and rate the conversation at the end.
+
+**Agents**
+- A shared queue, their own conversations, those of the team and the resolved ones, with search.
+- Answering a waiting conversation takes it. Two agents can never both take the same one.
+- Pass a conversation to a colleague with a note that the customer does not see.
+- Saved replies, internal notes, and the history of each customer next to the chat.
+
+**Admins**
+- Invite colleagues by email, change their role or switch off an account at once.
+- Conversations per day, typical time to the first reply and ratings, per team and per agent.
+- Company name, welcome message and saved replies.
+
+Light and dark mode, and every screen works on a phone.
+
+## Run it
+
+With Docker, everything starts with one command on http://localhost:8080:
+
+```bash
+docker compose up --build
+```
+
+Emails are not sent here. Their links appear in the log of the server: `docker compose logs -f server`.
+
+Create the first admin, then sign in at `/login`:
+
+```bash
+docker compose exec server node scripts/setAdminPassword.js you@example.com
+```
+
+### Put it online for free
+
+[render.yaml](render.yaml) runs the whole app as one free service on [Render](https://render.com/docs/free), with a free MongoDB Atlas database.
+
+1. In Atlas, create a free cluster and a database user, and allow access from everywhere (`0.0.0.0/0`), because free services have no fixed address.
+2. In Render, choose New, Blueprint, and pick this repository.
+3. Fill in what it asks for: `MONGO_URI` with the address from Atlas, and the email address and password of the first admin.
+
+Every push to `main` is then released once its checks pass. Good to know:
+
+- The service sleeps after 15 minutes without visitors, and the next visit takes about a minute.
+- Emails are only written to the log. Invitations can be copied as a link.
+- Files from chats are lost when the service restarts. Set `AWS_REGION` and `UPLOADS_BUCKET` to keep them in S3.
+- One service is the limit. For more, use AWS.
+
+### For development
+
+You need Node 22 or newer and MongoDB 7 or newer. `docker compose up -d mongo redis` starts the databases only.
+
+1. Set up the server. Copy `.env.example` to `.env` and fill in `JWT_SECRET`. With the MongoDB from compose, use `mongodb://127.0.0.1:27017/chatapp?directConnection=true` as `MONGO_URI`.
+
+   ```bash
+   cd server && npm install && npm run dev
+   ```
+
+2. Start the client in a second terminal and open http://localhost:5174.
+
+   ```bash
+   cd client && npm install && npm run dev
+   ```
+
+3. Create an admin with `npm run set-admin-password -- you@example.com` in `server`.
+
+To try social login, set the client id and secret of Google or X in `.env` and register the redirect address that is written there. The buttons appear by themselves.
+
+## Tests
+
+```bash
+cd server && npm test
+```
+
+```bash
+cd client && npm test
+```
+
+The server tests start the real server with real sockets against a temporary MongoDB, and a stand-in for Google and X. Set `TEST_REDIS_URL` to include the test with two servers.
+
+## Update from version 1
+
+Version 2 uses the same database, but not everything comes along. Take a backup, then run this before starting the new server:
+
+```bash
+cd server && npm run migrate
+```
+
+- Users stay. Where several users shared an email address, the newest keeps it.
+- Customers had no password before. They sign up again with the same address and get their account back.
+- Admins set a new password with `npm run set-admin-password -- <username>`.
+- Old messages stay in the database but are not shown, because they were not tied to a conversation.
+
+## More
+
+- [Architecture](docs/ARCHITECTURE.md): how it works, how it scales and what is missing
+- [Decisions](docs/adr): why it was built this way
+- [Infrastructure](infra/README.md): setting it up on AWS
+- [Changelog](CHANGELOG.md)

@@ -1,0 +1,89 @@
+# Started by hand. Needs the "production" environment described in infra/README.md.
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+concurrency: deploy
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-24.04-arm # Same processor as the tasks
+    timeout-minutes: 40
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE: ${{ vars.ECR_REPOSITORY }}:${{ github.sha }}
+      CLUSTER: ${{ vars.ECS_CLUSTER }}
+      SERVICE: ${{ vars.ECS_SERVICE }}
+      FAMILY: ${{ vars.ECS_TASK_FAMILY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build the client
+        working-directory: client
+        run: npm ci && npm run build
+
+      - name: Build and push the server image
+        run: |
+          docker build --tag "$IMAGE" --tag "${{ vars.ECR_REPOSITORY }}:latest" server
+          docker push "$IMAGE"
+          docker push "${{ vars.ECR_REPOSITORY }}:latest"
+
+      - name: Register the new version
+        run: |
+          aws ecs describe-task-definition --task-definition "$FAMILY" --query taskDefinition |
+            jq '.containerDefinitions[0].image = env.IMAGE
+              | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)' > task.json
+          arn=$(aws ecs register-task-definition --cli-input-json file://task.json --query taskDefinition.taskDefinitionArn --output text)
+          echo "TASK_DEFINITION=$arn" >> "$GITHUB_ENV"
+
+      - name: Migrate the database
+        run: |
+          network=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].networkConfiguration')
+          task=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TASK_DEFINITION" --launch-type FARGATE \
+            --network-configuration "$network" \
+            --overrides '{"containerOverrides":[{"name":"app","command":["node","scripts/migrate.js"]}]}' \
+            --query 'tasks[0].taskArn' --output text)
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task"
+          aws logs get-log-events --log-group-name "${{ vars.LOG_GROUP }}" --log-stream-name "app/app/${task##*/}" \
+            --query 'events[].message' --output text || true
+          result=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" --query 'tasks[0].[containers[0].exitCode,stoppedReason]' --output text)
+          echo "$result"
+          [[ "$result" == 0* ]]
+
+      - name: Start the new server version
+        run: |
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$TASK_DEFINITION" > /dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+          # A version that does not start is rolled back, which also counts as stable
+          running=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].taskDefinition' --output text)
+          [[ "$running" == "$TASK_DEFINITION" ]] || { echo "::error::The new version did not become healthy and was rolled back"; exit 1; }
+
+      # After the server, because the new client may need the new API. Old assets
+      # stay, so that pages which are still open can load the rest of their code.
+      - name: Publish the client
+        working-directory: client/dist
+        run: |
+          aws s3 sync . "s3://${{ vars.WEB_BUCKET }}" --exclude '*' --include 'assets/*' --cache-control 'public, max-age=31536000, immutable'
+          aws s3 sync . "s3://${{ vars.WEB_BUCKET }}" --exclude 'assets/*' --cache-control 'no-cache'
+          aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --paths '/*' > /dev/null
