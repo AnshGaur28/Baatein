@@ -37,7 +37,7 @@ variable "create_email_identity" {
 variable "github_repository" {
   description = "Repository that may deploy, as owner/name."
   type        = string
-  default     = "AnshGaur28/Baatein"
+  default     = "AnshGaur28/Baatein-AI"
 }
 
 variable "create_github_oidc_provider" {
