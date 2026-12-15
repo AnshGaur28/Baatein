@@ -1,4 +1,4 @@
-export const Logo = ({ name = 'Chatapp', compact = false }) => (
+export const Logo = ({ name = 'Baatein', compact = false }) => (
   <span className="inline-flex items-center gap-2">
     <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden>
       <path

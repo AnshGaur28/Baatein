@@ -14,7 +14,7 @@ const PASSWORD = 'correct horse battery';
 
 async function startServer(overrides = {}) {
   const mongo = process.env.TEST_MONGO_URI ? null : await MongoMemoryServer.create();
-  const uploads = fs.mkdtempSync(path.join(os.tmpdir(), 'chatapp-test-'));
+  const uploads = fs.mkdtempSync(path.join(os.tmpdir(), 'baatein-test-'));
   const server = http.createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${server.address().port}`;

@@ -1,6 +1,6 @@
-# Chatapp
+# Baatein
 
-[![CI](https://github.com/AnshGaur28/Chatapp/actions/workflows/ci.yml/badge.svg)](https://github.com/AnshGaur28/Chatapp/actions/workflows/ci.yml)
+[![CI](https://github.com/AnshGaur28/Baatein/actions/workflows/ci.yml/badge.svg)](https://github.com/AnshGaur28/Baatein/actions/workflows/ci.yml)
 
 Live customer support chat. Customers write to the team from a web page, agents answer from a shared inbox, and admins look after the team and the numbers.
 
@@ -82,7 +82,7 @@ Every push to `main` is then released once its checks pass. Good to know:
 
 You need Node 22 or newer and MongoDB 7 or newer. `docker compose up -d mongo redis` starts the databases only.
 
-1. Set up the server. Copy `.env.example` to `.env` and fill in `JWT_SECRET`. With the MongoDB from compose, use `mongodb://127.0.0.1:27017/chatapp?directConnection=true` as `MONGO_URI`.
+1. Set up the server. Copy `.env.example` to `.env` and fill in `JWT_SECRET`. With the MongoDB from compose, use `mongodb://127.0.0.1:27017/baatein?directConnection=true` as `MONGO_URI`.
 
    ```bash
    cd server && npm install && npm run dev

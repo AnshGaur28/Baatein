@@ -3,6 +3,7 @@
 const mongoose = require('mongoose');
 const env = require('../src/config/env');
 const { User } = require('../src/modules/users/user.model');
+const Settings = require('../src/modules/settings/settings.model');
 const models = [
   User,
   require('../src/modules/auth/session.model'),
@@ -47,10 +48,20 @@ async function migrateUsers() {
   return { customers: renamed.modifiedCount, sharedEmails: duplicates.length };
 }
 
+// The app was called Chatapp before. A name an admin chose stays as it is.
+async function renameApp() {
+  const { modifiedCount } = await Settings.collection.updateOne(
+    { _id: 'workspace', companyName: 'Chatapp' },
+    { $set: { companyName: 'Baatein' } },
+  );
+  return modifiedCount;
+}
+
 async function main() {
   await mongoose.connect(env.MONGO_URI, { autoIndex: false });
   const { customers, sharedEmails } = await migrateUsers();
   console.log(`Users updated: ${customers}, email addresses that were used more than once: ${sharedEmails}`);
+  if (await renameApp()) console.log('The default company name is now Baatein');
   for (const model of models) await model.createIndexes();
   console.log('Indexes are up to date');
 }

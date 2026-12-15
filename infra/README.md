@@ -1,6 +1,6 @@
 # Infrastructure
 
-Terraform for running Chatapp on AWS. You create it from your own computer, and GitHub Actions only deploys new versions into it.
+Terraform for running Baatein on AWS. You create it from your own computer, and GitHub Actions only deploys new versions into it.
 
 ## What it creates
 
@@ -40,7 +40,7 @@ You need Terraform 1.10 or newer, the AWS CLI with a login to your account, and 
 2. In `infra`, create `backend.hcl` with the bucket name from step 1:
 
    ```hcl
-   bucket = "chatapp-tfstate-<account id>"
+   bucket = "baatein-tfstate-<account id>"
    region = "ap-south-1"
    ```
 
@@ -53,7 +53,7 @@ You need Terraform 1.10 or newer, the AWS CLI with a login to your account, and 
 4. Copy `secrets.example.json` to `secrets.json`, fill it in and store it in AWS. Every key has to be there. Leave a value empty to switch that login off. Delete the file afterwards.
 
    ```bash
-   aws secretsmanager put-secret-value --secret-id chatapp-prod --secret-string file://secrets.json
+   aws secretsmanager put-secret-value --secret-id baatein-prod --secret-string file://secrets.json
    ```
 
 5. In GitHub, open Settings, Environments, create `production` and add the values from `terraform output github_variables` as variables. Adding yourself as a required reviewer makes every deployment wait for your approval.
@@ -72,7 +72,7 @@ You need Terraform 1.10 or newer, the AWS CLI with a login to your account, and 
 - **Login.** Register `<url>/api/v1/auth/oauth/google/callback` and `<url>/api/v1/auth/oauth/x/callback` with Google and X.
 - **Changed a secret or an environment variable?** Run the Deploy workflow again. Running tasks keep the old values.
 - **Changed the email Lambda?** `terraform apply` publishes it. The Deploy workflow only covers server and client.
-- **Second environment.** Use another `environment` value and another state key: `terraform init -reconfigure -backend-config=backend.hcl -backend-config="key=chatapp/staging.tfstate"`.
+- **Second environment.** Use another `environment` value and another state key: `terraform init -reconfigure -backend-config=backend.hcl -backend-config="key=baatein/staging.tfstate"`.
 
 ## Check changes without an AWS account
 

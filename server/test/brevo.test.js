@@ -18,7 +18,7 @@ test('emails go to Brevo from the company, and a failed attempt is tried again',
   brevo.failNext = 1;
   assert.equal((await signUp('asha@example.com')).status, 201);
   const message = await waitFor(() => brevo.sent.find((item) => item.to[0].email === 'asha@example.com'));
-  assert.deepEqual(message.sender, { email: 'support@example.com', name: 'Chatapp' });
+  assert.deepEqual(message.sender, { email: 'support@example.com', name: 'Baatein' });
   assert.match(message.htmlContent, /\/verify-email\?token=/);
   assert.ok(message.textContent);
 });

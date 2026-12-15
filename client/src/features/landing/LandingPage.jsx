@@ -20,7 +20,7 @@ const STEPS = [
 export function LandingPage() {
   const { user } = useAuth();
   const { data: config } = usePublicConfig();
-  const company = config?.companyName ?? 'Chatapp';
+  const company = config?.companyName ?? 'Baatein';
   usePageTitle(`${company} support`);
 
   return (

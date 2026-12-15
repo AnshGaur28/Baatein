@@ -5,7 +5,7 @@ variable "region" {
 
 variable "project" {
   type    = string
-  default = "chatapp"
+  default = "baatein"
 }
 
 variable "environment" {
@@ -37,7 +37,7 @@ variable "create_email_identity" {
 variable "github_repository" {
   description = "Repository that may deploy, as owner/name."
   type        = string
-  default     = "AnshGaur28/Chatapp"
+  default     = "AnshGaur28/Baatein"
 }
 
 variable "create_github_oidc_provider" {

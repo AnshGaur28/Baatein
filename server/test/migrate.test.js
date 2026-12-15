@@ -15,6 +15,7 @@ test('a version 1 database is converted, twice without harm', async () => {
     { username: 'cara', role: 'client', email: 'Cara@Example.com', mobile: 9876543210, SID: 'x', messages: [], closed: false },
     { username: 'cara again', role: 'client', email: 'cara@example.com ', mobile: 9876543211 },
   ]);
+  await client.db().collection('settings').insertOne({ _id: 'workspace', companyName: 'Chatapp' });
 
   const env = { PATH: process.env.PATH, MONGO_URI: uri, JWT_SECRET: 'x'.repeat(32), APP_URL: 'http://localhost' };
   // Not spawnSync: the database runs in this process and would be blocked.
@@ -43,6 +44,7 @@ test('a version 1 database is converted, twice without harm', async () => {
   assert.equal(cara.email, undefined);
   assert.equal(cara.legacyEmail, 'cara@example.com');
   assert.equal(again.email, 'cara@example.com');
+  assert.equal((await client.db().collection('settings').findOne()).companyName, 'Baatein');
 
   const byName = await run('setAdminPassword.js', ['boss'], 'long enough password\n');
   assert.equal(byName.status, 0, byName.stderr);
