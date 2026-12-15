@@ -29,6 +29,9 @@ services:
         value: '3'
       - key: JWT_SECRET
         generateValue: true
+      # For the daily plan check, see "Put it online for free" in the README
+      - key: JOBS_SECRET
+        generateValue: true
       # Render asks for these once
       - key: MONGO_URI
         sync: false

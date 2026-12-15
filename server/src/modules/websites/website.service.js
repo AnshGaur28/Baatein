@@ -1,6 +1,7 @@
 const Website = require('./website.model');
+const plans = require('./plan');
 const { randomToken } = require('../../lib/crypto');
-const { notFound } = require('../../lib/errors');
+const { badRequest, notFound } = require('../../lib/errors');
 
 const adminView = (website) => ({
   id: website.id,
@@ -11,6 +12,10 @@ const adminView = (website) => ({
   greeting: website.greeting,
   position: website.position,
   enabled: website.enabled,
+  plan: website.plan,
+  paidUntil: website.paidUntil ?? null,
+  planStatus: plans.statusOf(website),
+  worksUntil: plans.worksUntil(website),
 });
 
 const found = (website) => {
@@ -29,6 +34,13 @@ const create = async (input) =>
 const update = async (id, input) =>
   adminView(found(await Website.findByIdAndUpdate(id, { $set: input }, { returnDocument: 'after' })));
 
+async function extendPlan(id) {
+  const website = found(await Website.findById(id));
+  if (website.plan === 'none') throw badRequest('This website has no plan');
+  website.paidUntil = plans.extended(website);
+  return adminView(await website.save());
+}
+
 const getSecret = async (id) => found(await Website.findById(id).select('+secret')).secret;
 
 async function replaceSecret(id) {
@@ -37,7 +49,11 @@ async function replaceSecret(id) {
   return secret;
 }
 
-const findByKey = async (key) => found(await Website.findOne({ key: String(key), enabled: true }).select('+secret'));
+// For the chat bubble. Without a running plan there is none.
+async function findByKey(key) {
+  const website = found(await Website.findOne({ key: String(key), enabled: true }).select('+secret'));
+  return found(plans.statusOf(website) === 'expired' ? null : website);
+}
 
 // The page somebody wrote from. The address ends up in emails, so it has to be on
 // this website, and what follows the path can be private.
@@ -49,4 +65,4 @@ async function pageOf(websiteId, page) {
   return { url: `${url.origin}${url.pathname}`, title: page.title };
 }
 
-module.exports = { list, names, create, update, getSecret, replaceSecret, findByKey, pageOf };
+module.exports = { list, names, create, update, extendPlan, getSecret, replaceSecret, findByKey, pageOf };

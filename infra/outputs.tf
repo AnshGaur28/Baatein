@@ -7,6 +7,11 @@ output "secret_name" {
   value       = module.server.secret_name
 }
 
+output "jobs_secret_name" {
+  description = "Put a long random value here, for the daily plan check."
+  value       = module.plan_check.secret_name
+}
+
 output "nat_ip" {
   description = "Address to allow in MongoDB Atlas, when enable_nat_gateway is on."
   value       = module.network.nat_ip

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { PLANS } = require('./plan');
 
 // A website that shows the chat bubble.
 const websiteSchema = new mongoose.Schema(
@@ -14,6 +15,11 @@ const websiteSchema = new mongoose.Schema(
     greeting: { type: String, required: true },
     position: { type: String, enum: ['left', 'right'], required: true },
     enabled: { type: Boolean, default: true },
+    plan: { type: String, enum: PLANS, default: 'none' },
+    // The last day that is paid for. Only with a plan.
+    paidUntil: String,
+    // The last email about this plan, so that none is sent twice.
+    planNotice: String,
   },
   { timestamps: true },
 );

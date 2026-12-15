@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const { z } = require('zod');
 const websiteService = require('./website.service');
+const { PLANS } = require('./plan');
 const { validate, objectId } = require('../../lib/validate');
 
 const LOCAL = /^(localhost|127\.0\.0\.1|.+\.localhost)$/;
@@ -18,21 +19,26 @@ const origin = z
     return z.NEVER;
   });
 
-const websiteBody = z.object({
-  name: z.string().trim().min(1, 'Enter a name').max(60),
-  origins: z
-    .array(origin)
-    .min(1, 'Enter at least one address')
-    .max(10, 'Enter at most 10 addresses')
-    .transform((origins) => [...new Set(origins)]),
-  colour: z
-    .string()
-    .regex(/^#[0-9a-f]{6}$/i, 'Choose a colour')
-    .transform((colour) => colour.toLowerCase()),
-  greeting: z.string().trim().min(1, 'Enter a greeting').max(300),
-  position: z.enum(['left', 'right']),
-  enabled: z.boolean(),
-});
+const websiteBody = z
+  .object({
+    name: z.string().trim().min(1, 'Enter a name').max(60),
+    origins: z
+      .array(origin)
+      .min(1, 'Enter at least one address')
+      .max(10, 'Enter at most 10 addresses')
+      .transform((origins) => [...new Set(origins)]),
+    colour: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/i, 'Choose a colour')
+      .transform((colour) => colour.toLowerCase()),
+    greeting: z.string().trim().min(1, 'Enter a greeting').max(300),
+    position: z.enum(['left', 'right']),
+    enabled: z.boolean(),
+    plan: z.enum(PLANS),
+    paidUntil: z.iso.date('Enter a date').nullish(),
+  })
+  .refine(({ plan, paidUntil }) => plan === 'none' || paidUntil, { path: ['paidUntil'], message: 'Enter a date' })
+  .transform((website) => ({ ...website, paidUntil: website.plan === 'none' ? null : website.paidUntil }));
 
 const byId = { params: z.object({ id: objectId }) };
 
@@ -49,6 +55,10 @@ router.post('/', validate({ body: websiteBody }), async (req, res) => {
 
 router.put('/:id', validate({ ...byId, body: websiteBody }), async (req, res) => {
   res.json(await websiteService.update(req.input.params.id, req.input.body));
+});
+
+router.post('/:id/extend', validate(byId), async (req, res) => {
+  res.json(await websiteService.extendPlan(req.input.params.id));
 });
 
 router.get('/:id/secret', validate(byId), async (req, res) => {

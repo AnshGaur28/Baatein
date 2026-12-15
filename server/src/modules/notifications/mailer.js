@@ -20,14 +20,17 @@ ${quote ? `<blockquote style="margin:0 0 24px;padding:12px 16px;border-left:3px 
   return { text, html };
 }
 
-// A failed email must not undo the sign-up or message that caused it.
+// A failed email must not undo the sign-up or message that caused it, so this
+// only says whether it worked.
 async function send(to, makeEmail) {
   try {
     const { companyName } = await settingsService.get();
     const { subject, ...content } = makeEmail(companyName);
     await emailQueue.send({ to, subject, fromName: companyName, ...render({ companyName, ...content }) });
+    return true;
   } catch (error) {
     logger.error({ err: error }, 'could not queue an email');
+    return false;
   }
 }
 
@@ -87,11 +90,42 @@ const sendMissedWebsiteReply = (to, customer, { agentName, websiteName, preview,
     footer: 'You get this because you asked for the answer by email. Open the link in the browser you wrote from.',
   }));
 
+const formatDay = (day) => new Date(day).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+
+const PLAN_NOTICES = {
+  soon: ({ websiteName, paidUntil, worksUntil }) => ({
+    subject: `The plan of ${websiteName} ends soon`,
+    line: `It is paid until ${formatDay(paidUntil)}. The chat works until ${formatDay(worksUntil)}, unless you extend the plan.`,
+  }),
+  grace: ({ websiteName, paidUntil, worksUntil }) => ({
+    subject: `The plan of ${websiteName} has ended`,
+    line: `It was paid until ${formatDay(paidUntil)}. The chat still works until ${formatDay(worksUntil)}. After that the bubble disappears, unless you extend the plan.`,
+  }),
+  expired: ({ websiteName, paidUntil }) => ({
+    subject: `The chat on ${websiteName} is switched off`,
+    line: `Its plan was paid until ${formatDay(paidUntil)}. Nothing is deleted: extend the plan, and the bubble is back with the same key and all chats.`,
+  }),
+};
+
+const sendPlanNotice = (admin, { status, ...website }) =>
+  send(admin.email, () => {
+    const { subject, line } = PLAN_NOTICES[status](website);
+    return {
+      subject,
+      greeting: `Hi ${admin.displayName},`,
+      lines: [line],
+      button: 'Open the websites',
+      link: appLink('/admin/websites'),
+      footer: 'You get this because you are an admin.',
+    };
+  });
+
 module.exports = {
   sendVerifyEmail,
   sendPasswordReset,
   sendInvite,
   sendMissedReply,
   sendMissedWebsiteReply,
+  sendPlanNotice,
   inviteLink,
 };

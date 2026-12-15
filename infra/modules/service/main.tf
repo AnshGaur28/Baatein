@@ -155,7 +155,10 @@ locals {
 
     portMappings = [{ containerPort = var.container_port, protocol = "tcp" }]
     environment  = [for key, value in var.environment : { name = key, value = value }]
-    secrets      = [for key in var.secret_keys : { name = key, valueFrom = "${aws_secretsmanager_secret.this.arn}:${key}::" }]
+    secrets = concat(
+      [for key in var.secret_keys : { name = key, valueFrom = "${aws_secretsmanager_secret.this.arn}:${key}::" }],
+      [for key, arn in var.other_secrets : { name = key, valueFrom = arn }],
+    )
 
     readonlyRootFilesystem = true
     linuxParameters        = { initProcessEnabled = true }

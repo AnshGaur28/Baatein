@@ -55,6 +55,7 @@ function createApp({ isShuttingDown = () => false } = {}) {
   api.use('/files', require('./modules/files/file.routes').files);
   api.use('/notifications', require('./modules/notifications/notification.routes'));
   api.use('/admin', require('./modules/admin/admin.routes'));
+  api.use('/jobs', require('./modules/jobs/job.routes'));
   api.use('/widget', require('./modules/websites/widget.routes'));
   api.use('/', require('./modules/settings/settings.routes'));
 

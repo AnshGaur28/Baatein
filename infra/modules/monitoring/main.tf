@@ -6,6 +6,7 @@ variable "target_group_arn_suffix" { type = string }
 variable "cluster_name" { type = string }
 variable "service_name" { type = string }
 variable "dead_letter_queue_name" { type = string }
+variable "plan_check_function_name" { type = string }
 
 resource "aws_sns_topic" "alerts" {
   name = "${var.name}-alerts"
@@ -47,6 +48,11 @@ locals {
       description = "Emails failed three times and are in the dead letter queue"
       namespace   = "AWS/SQS", metric = "ApproximateNumberOfMessagesVisible", dimensions = { QueueName = var.dead_letter_queue_name }
       statistic   = "Maximum", threshold = 0, period = 300, periods = 1
+    }
+    failed-plan-check = {
+      description = "The daily plan check failed, so admins may not hear that a plan ends"
+      namespace   = "AWS/Lambda", metric = "Errors", dimensions = { FunctionName = var.plan_check_function_name }
+      statistic   = "Sum", threshold = 0, period = 300, periods = 1
     }
   }
 }

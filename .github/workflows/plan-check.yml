@@ -1,0 +1,25 @@
+# The free way to run the daily plan check, for an app that is not on AWS. Does
+# nothing until APP_URL (variable) and JOBS_SECRET (secret) are set, see README.md.
+name: Plan check
+
+on:
+  schedule:
+    - cron: '30 3 * * *' # 9:00 in India
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask the server to check the plans
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
+        # A free server that sleeps needs about a minute to answer.
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 120 --retry 3 --retry-delay 20 --retry-all-errors \
+            --request POST --header "Authorization: Bearer $JOBS_SECRET" "$APP_URL/api/v1/jobs/plan-check"

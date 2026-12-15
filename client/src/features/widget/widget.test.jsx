@@ -138,7 +138,7 @@ test('text stays readable on every colour', () => {
 });
 
 test('an admin adds a website with several addresses', async () => {
-  const website = { ...settings, id: '1', key: 'abc', origins: ['https://a.example'], enabled: true };
+  const website = { ...settings, id: '1', key: 'abc', origins: ['https://a.example'], enabled: true, plan: 'none' };
   let websites = [];
   const fetch = vi.spyOn(window, 'fetch').mockImplementation(async (_url, { method }) => {
     if (method === 'POST') websites = [website];
@@ -162,4 +162,24 @@ test('an admin adds a website with several addresses', async () => {
   );
   const [, { body }] = fetch.mock.calls.find(([, options]) => options.method === 'POST');
   expect(JSON.parse(body)).toMatchObject({ name: 'Shop', origins: ['https://a.example', 'https://b.example'] });
+});
+
+test('an admin sees that a plan has ended and extends it', async () => {
+  const ended = { paidUntil: '2026-01-31', worksUntil: '2026-02-07', planStatus: 'expired' };
+  let website = { ...settings, id: '1', key: 'abc', origins: ['https://a.example'], enabled: true, plan: 'monthly', ...ended };
+  vi.spyOn(window, 'fetch').mockImplementation(async (url, { method }) => {
+    if (method === 'POST') website = { ...website, paidUntil: '2027-01-31', planStatus: 'active' };
+    return json(200, method === 'POST' ? website : [website]);
+  });
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter>
+        <WebsitesPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText(/^Ended on .*2026/)).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Extend by a month' }));
+  expect(await screen.findByText(/^Paid until .*2027/)).toBeVisible();
+  expect(fetch.mock.calls.some(([url]) => url.endsWith('/admin/websites/1/extend'))).toBe(true);
 });

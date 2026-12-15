@@ -6,6 +6,7 @@ const path = require('node:path');
 const { SignJWT } = require('jose');
 const supertest = require('supertest');
 const { startServer, uuid, eventually } = require('./helpers');
+const plans = require('../src/modules/websites/plan');
 
 const SHOP = 'https://shop.example';
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'baatein-widget-'));
@@ -16,6 +17,7 @@ const form = {
   greeting: 'Hi there',
   position: 'right',
   enabled: true,
+  plan: 'none',
 };
 
 let app;
@@ -278,4 +280,51 @@ test('devices are described in two words', () => {
   ]) {
     assert.equal(describeDevice(userAgent), expected);
   }
+});
+
+test('the chat ends with the plan and comes back when it is extended', async () => {
+  const today = plans.today();
+  const { body: shop } = await admin
+    .post('/admin/websites', { ...form, name: 'Paying shop', plan: 'monthly', paidUntil: today })
+    .expect(201);
+  assert.equal(shop.planStatus, 'active');
+  const setPaidUntil = (paidUntil) =>
+    admin.put(`/admin/websites/${shop.id}`, { ...form, plan: 'monthly', paidUntil }).expect(200);
+  const bubble = () => http().get(`/api/v1/widget/${shop.key}`);
+  const visitor = (await widget('/visitors', {}, shop.key).expect(201)).body;
+
+  assert.equal((await setPaidUntil(plans.addDays(today, -7))).body.planStatus, 'grace');
+  await bubble().expect(200);
+
+  assert.equal((await setPaidUntil(plans.addDays(today, -8))).body.planStatus, 'expired');
+  await bubble().expect(404);
+  await http().get(`/widget?key=${shop.key}`).expect(404);
+  await widget('/session', { token: visitor.token }, shop.key).expect(404);
+  await widget('/visitors', {}, shop.key).expect(404);
+
+  const { body: renewed } = await admin.post(`/admin/websites/${shop.id}/extend`).expect(200);
+  assert.equal(renewed.planStatus, 'active');
+  assert.equal(renewed.paidUntil, plans.addMonths(today, 1));
+  assert.equal(renewed.key, shop.key);
+  await bubble().expect(200);
+  const { body: session } = await widget('/session', { token: visitor.token }, shop.key).expect(200);
+  assert.equal(session.user.id, visitor.user.id, 'the chat of the visitor is still there');
+});
+
+test('plans need a date, and only admins change them', async () => {
+  await admin.post('/admin/websites', { ...form, plan: 'yearly' }).expect(400);
+  await admin.post('/admin/websites', { ...form, plan: 'yearly', paidUntil: '2027-02-30' }).expect(400);
+  await admin.post(`/admin/websites/${website.id}/extend`).expect(400);
+  await agent.post(`/admin/websites/${website.id}/extend`).expect(403);
+  const { body } = await admin.put(`/admin/websites/${website.id}`, { ...form, paidUntil: '2020-01-01' }).expect(200);
+  assert.equal(body.paidUntil, null);
+  assert.equal(body.planStatus, 'active', 'without a plan nothing ends');
+});
+
+test('periods follow the calendar', () => {
+  const monthly = { plan: 'monthly', paidUntil: '2027-01-31' };
+  assert.equal(plans.extended(monthly, '2027-01-10'), '2027-02-28', 'paying early loses no days');
+  assert.equal(plans.extended(monthly, '2027-02-07'), '2027-02-28', 'days of grace are part of the next month');
+  assert.equal(plans.extended(monthly, '2027-02-08'), '2027-03-08');
+  assert.equal(plans.extended({ plan: 'yearly', paidUntil: '2028-02-29' }, '2028-02-01'), '2029-02-28');
 });

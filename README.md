@@ -52,6 +52,8 @@ Light and dark mode, and every screen works on a phone.
 
 Visitors write without an account and find their chat again on the next visit. The team answers in the inbox as usual, can filter it by website, and sees the page somebody wrote from.
 
+A website can have a monthly or yearly plan with an end date. 7 days after that date the bubble disappears until an admin extends the plan. The key stays the same. Baatein takes no payments, so an admin extends a plan by hand. A daily check can email the admins 7 days before a plan ends, when it has ended and when the chat is off. It needs a scheduler: on AWS that is part of `infra/`, otherwise see [below](#put-it-online-for-free).
+
 If people can sign in on your website, the chat can know who they are. Your server signs a JWT (HS256) with the secret from the same page, and your page passes it on:
 
 ```js
@@ -109,6 +111,7 @@ Every push to `main` is then released once its checks pass. Good to know:
   | Sign in with Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 
   Without email, invitations can still be copied as a link. Without a bucket, files from chats are lost when the service restarts.
+- Emails about plans that end need something that starts the check every day. [plan-check.yml](.github/workflows/plan-check.yml) does that with GitHub Actions, which is free for public repositories. In GitHub, under Settings, Secrets and variables, Actions, add the variable `APP_URL` with the address of the app and the secret `JOBS_SECRET` with the same value as in Render. GitHub pauses schedules after 60 days without activity in the repository. Chats still end on time then, only the emails stop.
 - One service is the limit. For more, use AWS.
 
 ### For development

@@ -41,6 +41,8 @@ module "server" {
     "X_CLIENT_ID", "X_CLIENT_SECRET",
   ]
 
+  other_secrets = { JOBS_SECRET = module.plan_check.secret_arn }
+
   task_policy_json = data.aws_iam_policy_document.server.json
 }
 
@@ -91,16 +93,24 @@ module "email" {
   create_identity = var.create_email_identity
 }
 
+module "plan_check" {
+  source     = "./modules/plan-check"
+  name       = local.name
+  source_dir = "${path.root}/../server/lambda/plan-check"
+  app_url    = module.web.url
+}
+
 module "monitoring" {
-  source                  = "./modules/monitoring"
-  name                    = local.name
-  alert_email             = var.alert_email
-  monthly_budget_usd      = var.monthly_budget_usd
-  lb_arn_suffix           = module.server.lb_arn_suffix
-  target_group_arn_suffix = module.server.target_group_arn_suffix
-  cluster_name            = module.server.cluster_name
-  service_name            = module.server.service_name
-  dead_letter_queue_name  = module.email.dead_letter_queue_name
+  source                   = "./modules/monitoring"
+  name                     = local.name
+  alert_email              = var.alert_email
+  monthly_budget_usd       = var.monthly_budget_usd
+  lb_arn_suffix            = module.server.lb_arn_suffix
+  target_group_arn_suffix  = module.server.target_group_arn_suffix
+  cluster_name             = module.server.cluster_name
+  service_name             = module.server.service_name
+  dead_letter_queue_name   = module.email.dead_letter_queue_name
+  plan_check_function_name = module.plan_check.function_name
 }
 
 module "github_deploy" {
