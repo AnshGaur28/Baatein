@@ -6,6 +6,12 @@ Live customer support chat. Customers write to the team from a web page, agents 
 
 Built with React, Express, Socket.IO and MongoDB. Ready to run on AWS with Terraform.
 
+**Try it: https://chatapp-support.onrender.com**
+
+- Write a message on the start page, sign up with email or Google, and the conversation opens. Attach a photo or a PDF, close the tab, come back: it is all there.
+- It runs on free plans (Render, MongoDB Atlas, Backblaze B2, Brevo). The server sleeps when nobody uses it, so the first visit can take about a minute. After that it is fast.
+- Login with X is built in but switched off on this copy, because X charges for its API.
+
 ![Shared inbox of the team](docs/images/inbox.png)
 
 | Start page | Admin panel |
