@@ -4,7 +4,8 @@ const File = require('./file.model');
 const { randomToken } = require('../../lib/crypto');
 const { badRequest, notFound } = require('../../lib/errors');
 
-const storage = env.UPLOADS_BUCKET ? require('./s3Storage') : require('./localStorage');
+// Browsers upload to S3 directly. Elsewhere the files go through this server.
+const storage = env.UPLOADS_BUCKET && !env.UPLOADS_THROUGH_SERVER ? require('./s3Storage') : require('./serverStorage');
 
 const MAX_BYTES = 10 * 1024 * 1024;
 // No HTML or SVG: those can run scripts when opened.

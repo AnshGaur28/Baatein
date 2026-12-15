@@ -18,8 +18,16 @@ const schema = z
     REDIS_URL: optional(z.string()),
     AWS_REGION: optional(z.string()),
     UPLOADS_BUCKET: optional(z.string()),
+    // Another service that speaks S3, such as Backblaze B2.
+    AWS_ENDPOINT_URL: optional(z.url()),
+    // Files go through this server instead of straight from the browser to the bucket.
+    UPLOADS_THROUGH_SERVER: withDefault(z.enum(['true', 'false']), 'false').transform((value) => value === 'true'),
     LOCAL_UPLOADS_DIR: withDefault(z.string(), 'uploads'),
     EMAIL_QUEUE_URL: optional(z.url()),
+    // Without the queue, emails can go straight to Brevo. EMAIL_FROM must be verified there.
+    BREVO_API_KEY: optional(z.string()),
+    BREVO_API_URL: withDefault(z.url(), 'https://api.brevo.com'),
+    EMAIL_FROM: optional(z.email()),
     GOOGLE_CLIENT_ID: optional(z.string()),
     GOOGLE_CLIENT_SECRET: optional(z.string()),
     X_CLIENT_ID: optional(z.string()),
@@ -28,6 +36,10 @@ const schema = z
     GOOGLE_ISSUER: withDefault(z.url(), 'https://accounts.google.com'),
     X_AUTHORIZE_URL: withDefault(z.url(), 'https://x.com/i/oauth2/authorize'),
     X_API_URL: withDefault(z.url(), 'https://api.x.com'),
+  })
+  .refine((env) => !env.BREVO_API_KEY || env.EMAIL_FROM, {
+    path: ['EMAIL_FROM'],
+    message: 'Required to send emails with Brevo',
   })
   .refine((env) => !(env.UPLOADS_BUCKET || env.EMAIL_QUEUE_URL) || env.AWS_REGION, {
     path: ['AWS_REGION'],

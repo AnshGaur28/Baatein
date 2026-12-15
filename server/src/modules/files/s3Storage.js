@@ -1,14 +1,8 @@
-const { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
+const { PutObjectCommand, GetObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
-const env = require('../../config/env');
+const { client, at, isMissing } = require('./bucket');
 
 const FIVE_MINUTES = 5 * 60;
-const client = new S3Client({
-  region: env.AWS_REGION,
-  // Browsers cannot add the checksum the SDK would otherwise sign into the URL.
-  requestChecksumCalculation: 'WHEN_REQUIRED',
-});
-const at = (file) => ({ Bucket: env.UPLOADS_BUCKET, Key: file.key });
 
 // The browser talks to S3 directly. Size and type are part of the signature,
 // so a different file than announced is refused.
@@ -32,7 +26,7 @@ async function getSize(file) {
   try {
     return (await client.send(new HeadObjectCommand(at(file)))).ContentLength;
   } catch (error) {
-    if (error.$metadata?.httpStatusCode === 404) return null;
+    if (isMissing(error)) return null;
     throw error;
   }
 }

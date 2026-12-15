@@ -25,7 +25,7 @@ async function send(to, makeEmail) {
   try {
     const { companyName } = await settingsService.get();
     const { subject, ...content } = makeEmail(companyName);
-    await emailQueue.send({ to, subject, ...render({ companyName, ...content }) });
+    await emailQueue.send({ to, subject, fromName: companyName, ...render({ companyName, ...content }) });
   } catch (error) {
     logger.error({ err: error }, 'could not queue an email');
   }
