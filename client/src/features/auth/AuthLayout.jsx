@@ -25,6 +25,11 @@ export function AuthLayout({ title, intro, children, footer }) {
         <div className="mt-7">{children}</div>
         {footer && <p className="mt-6 text-sm text-muted">{footer}</p>}
       </main>
+      <p className="px-5 pb-6 text-center text-sm text-muted">
+        <Link to="/privacy" className="underline-offset-3 hover:underline">
+          Privacy policy
+        </Link>
+      </p>
     </div>
   );
 }

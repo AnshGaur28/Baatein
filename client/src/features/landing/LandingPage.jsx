@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { homeOf, isStaff, useAuth } from '../auth/AuthContext';
 import { usePublicConfig } from '../auth/AuthLayout';
 import { Logo } from '../../components/Logo';
@@ -73,6 +73,12 @@ export function LandingPage() {
           </div>
         </section>
       </main>
+      <footer className="flex flex-wrap justify-between gap-3 border-t border-line px-5 py-5 text-sm text-muted sm:px-8">
+        <p>{company}, a portfolio project by Ansh Gaur</p>
+        <Link to="/privacy" className="underline-offset-3 hover:underline">
+          Privacy policy
+        </Link>
+      </footer>
     </div>
   );
 }
