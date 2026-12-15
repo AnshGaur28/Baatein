@@ -52,6 +52,8 @@ Light and dark mode, and every screen works on a phone.
 
 Visitors write without an account and find their chat again on the next visit. The team answers in the inbox as usual, can filter it by website, and sees the page somebody wrote from.
 
+A website can have a monthly or yearly plan with an end date. 7 days after that date the bubble disappears until an admin extends the plan. The key stays the same. Baatein takes no payments, so an admin extends a plan by hand.
+
 If people can sign in on your website, the chat can know who they are. Your server signs a JWT (HS256) with the secret from the same page, and your page passes it on:
 
 ```js

@@ -12,6 +12,9 @@ export const formatDate = (value) => fullDate.format(new Date(value));
 export const formatMoment = (value) => fullMoment.format(new Date(value));
 export const formatShortDate = (value) => shortDate.format(new Date(value));
 
+// For days without a time, like 2027-01-31. They are the same day everywhere.
+export const formatPlainDate = (day) => fullDate.format(new Date(`${day}T00:00`));
+
 export function formatDay(value) {
   const date = new Date(value);
   return ['Today', 'Yesterday'][daysAgo(date)] ?? day.format(date);
