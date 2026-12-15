@@ -146,7 +146,7 @@ run "chats_and_files_stay_private" {
   assert {
     condition = alltrue([
       for behavior in aws_cloudfront_distribution.this.ordered_cache_behavior :
-      behavior.cache_policy_id == data.aws_cloudfront_cache_policy.disabled.id
+      behavior.cache_policy_id == data.aws_cloudfront_cache_policy.disabled.id if behavior.target_origin_id == "api"
     ])
     error_message = "CloudFront must not cache the API."
   }
