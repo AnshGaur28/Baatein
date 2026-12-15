@@ -25,6 +25,7 @@ const TeamPage = page(() => import('./features/admin/TeamPage'), 'TeamPage');
 const ConversationsPage = page(() => import('./features/admin/ConversationsPage'), 'ConversationsPage');
 const SettingsPage = page(() => import('./features/admin/SettingsPage'), 'SettingsPage');
 const AccountPage = page(() => import('./features/account/AccountPage'), 'AccountPage');
+const PrivacyPage = page(() => import('./features/legal/PrivacyPage'), 'PrivacyPage');
 
 export function App() {
   const { status, error, restore } = useAuth();
@@ -54,6 +55,7 @@ export function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/invite/:token" element={<InvitePage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
 
           <Route element={<RequireRole roles={['customer', 'agent', 'admin']} />}>
             <Route element={<AppShell />}>
