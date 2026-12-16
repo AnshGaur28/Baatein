@@ -12,6 +12,7 @@ All notable changes to this project are written down here. The format follows [K
 - A daily check emails the owner of the website before a plan ends, when it has ended and when the chat is off. EventBridge and a Lambda start it on AWS, a scheduled GitHub workflow does it for free elsewhere.
 - The inbox and the list of all conversations can be filtered by website. Next to a chat the team sees the website, the page somebody wrote from and their device.
 - Errors, a failed daily check and an app that does not answer can be posted to a Slack channel.
+- A nightly backup of the databases, encrypted and kept for 14 days in a private bucket. It is free and off until its settings exist, see [Backups](README.md#backups).
 
 ### Changed
 
