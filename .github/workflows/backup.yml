@@ -23,6 +23,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: scripts/install-backup-tools.sh
       - name: Dump, encrypt and upload
+        timeout-minutes: 20 # Less than the job, so that Slack hears about it
         env:
           MONGO_URI: ${{ secrets.BACKUP_MONGO_URI }}
           AGE_PUBLIC_KEY: ${{ secrets.BACKUP_PUBLIC_KEY }}
@@ -34,3 +35,10 @@ jobs:
           # Not every service that speaks S3 knows the newer checksums
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
         run: scripts/backup.sh ${{ matrix.database }}
+      - name: Tell Slack
+        if: failure()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          TEXT: ':rotating_light: *${{ matrix.database }}* The nightly backup failed. <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|See the run>'
+        run: |
+          [ -z "$SLACK_WEBHOOK_URL" ] || curl --fail --silent --show-error --json "$(jq --null-input '{text: env.TEXT}')" "$SLACK_WEBHOOK_URL"

@@ -148,7 +148,7 @@ To switch it on:
 
 6. Under Actions, Backup, choose Run workflow. Then restore that copy once, as described below.
 
-GitHub sends an email when a backup fails. Do not ignore it, and look at the bucket now and then: old copies are deleted after 14 days even if no new ones arrive, and GitHub pauses schedules after 60 days without activity in the repository.
+GitHub sends an email when a backup fails, and with the secret `SLACK_WEBHOOK_URL` it also posts to Slack. Do not ignore it, and look at the bucket now and then: old copies are deleted after 14 days even if no new ones arrive, and GitHub pauses schedules after 60 days without activity in the repository.
 
 #### Restore
 
