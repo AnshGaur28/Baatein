@@ -73,6 +73,14 @@ jobs:
       - if: failure()
         run: docker compose logs
 
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/install-backup-tools.sh
+      - run: scripts/backup.test.sh
+
   infra:
     runs-on: ubuntu-latest
     timeout-minutes: 10
