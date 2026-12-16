@@ -40,6 +40,10 @@ const websiteBody = z
     ownerEmail: z.preprocess((value) => value || null, email.nullable()),
   })
   .refine(({ plan, paidUntil }) => plan === 'none' || paidUntil, { path: ['paidUntil'], message: 'Enter a date' })
+  .refine(({ plan, ownerEmail }) => plan === 'none' || ownerEmail, {
+    path: ['ownerEmail'],
+    message: 'Enter the email of the owner',
+  })
   .transform((website) => ({ ...website, paidUntil: website.plan === 'none' ? null : website.paidUntil }));
 
 const byId = { params: z.object({ id: objectId }) };

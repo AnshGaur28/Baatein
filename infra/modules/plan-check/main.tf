@@ -1,5 +1,5 @@
-# EventBridge -> Lambda -> server, once a day. The server emails the admins about
-# plans that end. The Lambda cannot reach the database, it only knows one secret.
+# EventBridge -> Lambda -> server, once a day. The server emails the owners
+# of websites whose plan ends. The Lambda cannot reach the database, it only knows one secret.
 
 variable "name" { type = string }
 variable "source_dir" { type = string }

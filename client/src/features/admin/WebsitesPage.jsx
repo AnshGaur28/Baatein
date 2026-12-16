@@ -278,9 +278,9 @@ function WebsiteForm({ saved, onSaved }) {
             </p>
             <Field
               type="email"
-              label="Email of the owner (optional)"
+              label="Email of the owner"
               placeholder="name@example.com"
-              hint="Gets an email a week before the plan ends, when it has ended and when the chat is off. So do the admins."
+              hint="Gets an email a week before the plan ends, when it has ended and when the chat is off."
               {...field('ownerEmail')}
               value={form.ownerEmail ?? ''}
             />
