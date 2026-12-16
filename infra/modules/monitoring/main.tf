@@ -50,7 +50,7 @@ locals {
       statistic   = "Maximum", threshold = 0, period = 300, periods = 1
     }
     failed-plan-check = {
-      description = "The daily plan check failed, so admins may not hear that a plan ends"
+      description = "The daily plan check failed, so the owner of a website may not hear that a plan ends"
       namespace   = "AWS/Lambda", metric = "Errors", dimensions = { FunctionName = var.plan_check_function_name }
       statistic   = "Sum", threshold = 0, period = 300, periods = 1
     }

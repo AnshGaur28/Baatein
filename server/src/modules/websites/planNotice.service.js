@@ -1,7 +1,6 @@
 const Website = require('./website.model');
 const plans = require('./plan');
 const mailer = require('../notifications/mailer');
-const { User } = require('../users/user.model');
 
 const ENDS_SOON_DAYS = 7;
 
@@ -14,8 +13,7 @@ function noticeFor(website) {
 // Runs once a day. It only sends emails: the date alone switches a chat off, so
 // that also works on a day when this did not run. Running it twice does no harm.
 async function sendNotices() {
-  const websites = await Website.find({ enabled: true, plan: { $ne: 'none' } });
-  const admins = await User.find({ role: 'admin', disabledAt: null, email: { $type: 'string' } });
+  const websites = await Website.find({ enabled: true, plan: { $ne: 'none' }, ownerEmail: { $type: 'string' } });
   let notices = 0;
   for (const website of websites) {
     const status = noticeFor(website);
@@ -27,18 +25,15 @@ async function sendNotices() {
       { $set: { planNotice } },
     );
     if (claimed.modifiedCount === 0) continue;
-    const sent = await Promise.all(
-      admins.map((admin) =>
-        mailer.sendPlanNotice(admin, {
-          websiteName: website.name,
-          status,
-          paidUntil: website.paidUntil,
-          worksUntil: plans.worksUntil(website),
-        }),
-      ),
-    );
-    if (sent.includes(true)) notices += 1;
-    // Nobody heard of it, so the next run tries again.
+    const sent = await mailer.sendPlanNotice(website.ownerEmail, {
+      websiteName: website.name,
+      website: website.origins[0],
+      status,
+      paidUntil: website.paidUntil,
+      worksUntil: plans.worksUntil(website),
+    });
+    if (sent) notices += 1;
+    // The next run tries again.
     else await Website.updateOne({ _id: website._id, planNotice }, { $unset: { planNotice: 1 } });
   }
   return notices;

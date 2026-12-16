@@ -18,6 +18,8 @@ const websiteSchema = new mongoose.Schema(
     plan: { type: String, enum: PLANS, default: 'none' },
     // The last day that is paid for. Only with a plan.
     paidUntil: String,
+    // Who pays for the plan, and hears when it ends.
+    ownerEmail: String,
     // The last email about this plan, so that none is sent twice.
     planNotice: String,
   },

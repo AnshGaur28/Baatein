@@ -95,30 +95,36 @@ const formatDay = (day) => new Date(day).toLocaleDateString('en-GB', { dateStyle
 const PLAN_NOTICES = {
   soon: ({ websiteName, paidUntil, worksUntil }) => ({
     subject: `The plan of ${websiteName} ends soon`,
-    line: `It is paid until ${formatDay(paidUntil)}. The chat works until ${formatDay(worksUntil)}, unless you extend the plan.`,
+    lines: [
+      `The plan for your chat is paid until ${formatDay(paidUntil)}. The chat keeps working until ${formatDay(worksUntil)}.`,
+      'To keep it after that, answer this email.',
+    ],
   }),
   grace: ({ websiteName, paidUntil, worksUntil }) => ({
     subject: `The plan of ${websiteName} has ended`,
-    line: `It was paid until ${formatDay(paidUntil)}. The chat still works until ${formatDay(worksUntil)}. After that the bubble disappears, unless you extend the plan.`,
+    lines: [
+      `The plan for your chat was paid until ${formatDay(paidUntil)}. The chat disappears from your website after ${formatDay(worksUntil)}.`,
+      'To keep it, answer this email.',
+    ],
   }),
   expired: ({ websiteName, paidUntil }) => ({
     subject: `The chat on ${websiteName} is switched off`,
-    line: `Its plan was paid until ${formatDay(paidUntil)}. Nothing is deleted: extend the plan, and the bubble is back with the same key and all chats.`,
+    lines: [
+      `The plan for your chat was paid until ${formatDay(paidUntil)}, so the chat is no longer on your website. Your chats are still there.`,
+      'To switch it on again, answer this email. You do not have to change anything on your website.',
+    ],
   }),
 };
 
-const sendPlanNotice = (admin, { status, ...website }) =>
-  send(admin.email, () => {
-    const { subject, line } = PLAN_NOTICES[status](website);
-    return {
-      subject,
-      greeting: `Hi ${admin.displayName},`,
-      lines: [line],
-      button: 'Open the websites',
-      link: appLink('/admin/websites'),
-      footer: 'You get this because you are an admin.',
-    };
-  });
+// The owner of a website has no account here, so they renew by answering.
+const sendPlanNotice = (to, { status, website, ...plan }) =>
+  send(to, (companyName) => ({
+    ...PLAN_NOTICES[status](plan),
+    greeting: 'Hi,',
+    button: 'Open your website',
+    link: website,
+    footer: `You get this because ${companyName} has this address for ${plan.websiteName}.`,
+  }));
 
 module.exports = {
   sendVerifyEmail,
