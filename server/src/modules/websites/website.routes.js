@@ -2,6 +2,7 @@ const { Router } = require('express');
 const { z } = require('zod');
 const websiteService = require('./website.service');
 const { PLANS } = require('./plan');
+const { email } = require('../auth/auth.schemas');
 const { validate, objectId } = require('../../lib/validate');
 
 const LOCAL = /^(localhost|127\.0\.0\.1|.+\.localhost)$/;
@@ -36,6 +37,7 @@ const websiteBody = z
     enabled: z.boolean(),
     plan: z.enum(PLANS),
     paidUntil: z.iso.date('Enter a date').nullish(),
+    ownerEmail: z.preprocess((value) => value || null, email.nullable()),
   })
   .refine(({ plan, paidUntil }) => plan === 'none' || paidUntil, { path: ['paidUntil'], message: 'Enter a date' })
   .transform((website) => ({ ...website, paidUntil: website.plan === 'none' ? null : website.paidUntil }));

@@ -27,16 +27,19 @@ async function sendNotices() {
       { $set: { planNotice } },
     );
     if (claimed.modifiedCount === 0) continue;
-    const sent = await Promise.all(
-      admins.map((admin) =>
-        mailer.sendPlanNotice(admin, {
-          websiteName: website.name,
-          status,
-          paidUntil: website.paidUntil,
-          worksUntil: plans.worksUntil(website),
-        }),
-      ),
-    );
+    const notice = {
+      websiteName: website.name,
+      website: website.origins[0],
+      status,
+      paidUntil: website.paidUntil,
+      worksUntil: plans.worksUntil(website),
+    };
+    const emails = admins.map((admin) => mailer.sendPlanNotice(admin, notice));
+    // An admin with a website of their own needs only one of the two.
+    if (website.ownerEmail && !admins.some((admin) => admin.email === website.ownerEmail)) {
+      emails.push(mailer.sendOwnerPlanNotice(website.ownerEmail, notice));
+    }
+    const sent = await Promise.all(emails);
     if (sent.includes(true)) notices += 1;
     // Nobody heard of it, so the next run tries again.
     else await Website.updateOne({ _id: website._id, planNotice }, { $unset: { planNotice: 1 } });

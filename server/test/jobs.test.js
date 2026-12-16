@@ -66,6 +66,22 @@ test('admins get one email before a plan ends, one when it has ended and one whe
   assert.deepEqual(await subjects(), []);
 });
 
+test('the owner of the website is told too', async () => {
+  app.emails.length = 0;
+  await add('Asha Sarees', 3, { ownerEmail: 'Asha@Example.com' });
+  await add('My own shop', 3, { ownerEmail: admin.email });
+  await run().expect(200, { notices: 2 });
+  const to = (address) => app.emails.filter((email) => email.to === address);
+  assert.equal(to(admin.email).length, 2, 'an admin who owns a website gets one email about it');
+  const [email] = to('asha@example.com');
+  assert.equal(email.subject, 'The plan of Asha Sarees ends soon');
+  assert.ok(email.text.includes('answer this email'));
+  assert.ok(!email.text.includes('/admin'), 'the owner cannot open the admin area');
+
+  await admin.post('/admin/websites', form('Typo', 3, { ownerEmail: 'asha@' })).expect(400);
+  assert.equal((await add('No address', 30, { ownerEmail: '' })).ownerEmail, null);
+});
+
 test('an email that could not be sent is tried again by the next run', async (t) => {
   await add('Unlucky', 1);
   const queue = require('../src/modules/notifications/emailQueue');

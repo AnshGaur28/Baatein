@@ -120,6 +120,32 @@ const sendPlanNotice = (admin, { status, ...website }) =>
     };
   });
 
+// The owner of the website has no account here, so they renew by answering.
+const OWNER_PLAN_LINES = {
+  soon: ({ paidUntil, worksUntil }) => [
+    `The plan for your chat is paid until ${formatDay(paidUntil)}. The chat keeps working until ${formatDay(worksUntil)}.`,
+    'To keep it after that, answer this email.',
+  ],
+  grace: ({ paidUntil, worksUntil }) => [
+    `The plan for your chat was paid until ${formatDay(paidUntil)}. The chat disappears from your website after ${formatDay(worksUntil)}.`,
+    'To keep it, answer this email.',
+  ],
+  expired: ({ paidUntil }) => [
+    `The plan for your chat was paid until ${formatDay(paidUntil)}, so the chat is no longer on your website. Your chats are still there.`,
+    'To switch it on again, answer this email. You do not have to change anything on your website.',
+  ],
+};
+
+const sendOwnerPlanNotice = (to, { status, website, ...plan }) =>
+  send(to, (companyName) => ({
+    subject: PLAN_NOTICES[status](plan).subject,
+    greeting: 'Hi,',
+    lines: OWNER_PLAN_LINES[status](plan),
+    button: 'Open your website',
+    link: website,
+    footer: `You get this because ${companyName} has this address for ${plan.websiteName}.`,
+  }));
+
 module.exports = {
   sendVerifyEmail,
   sendPasswordReset,
@@ -127,5 +153,6 @@ module.exports = {
   sendMissedReply,
   sendMissedWebsiteReply,
   sendPlanNotice,
+  sendOwnerPlanNotice,
   inviteLink,
 };

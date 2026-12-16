@@ -20,6 +20,7 @@ const NEW = {
   enabled: true,
   plan: 'none',
   paidUntil: null,
+  ownerEmail: null,
 };
 const PLANS = {
   none: { label: 'No end date' },
@@ -271,7 +272,19 @@ function WebsiteForm({ saved, onSaved }) {
           )}
         </div>
         {form.plan !== 'none' && (
-          <p className="-mt-2 text-sm text-muted">The bubble disappears 7 days after this date, unless you extend it.</p>
+          <>
+            <p className="-mt-2 text-sm text-muted">
+              The bubble disappears 7 days after this date, unless you extend it.
+            </p>
+            <Field
+              type="email"
+              label="Email of the owner (optional)"
+              placeholder="name@example.com"
+              hint="Gets an email a week before the plan ends, when it has ended and when the chat is off. So do the admins."
+              {...field('ownerEmail')}
+              value={form.ownerEmail ?? ''}
+            />
+          </>
         )}
         <label className="flex items-center gap-2.5 text-sm font-semibold">
           <input
