@@ -1,0 +1,36 @@
+# Copies the databases of Baatein and Dukaan to a private bucket every night,
+# encrypted. Does nothing until BACKUP_BUCKET and the rest are set, see README.md.
+name: Backup
+
+on:
+  schedule:
+    - cron: '17 21 * * *' # 2:47 in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    if: vars.BACKUP_BUCKET != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # One broken database must not stop the backup of the other
+      matrix:
+        database: [chatapp_v2, edukaan_v2]
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/install-backup-tools.sh
+      - name: Dump, encrypt and upload
+        env:
+          MONGO_URI: ${{ secrets.BACKUP_MONGO_URI }}
+          AGE_PUBLIC_KEY: ${{ secrets.BACKUP_PUBLIC_KEY }}
+          BUCKET: ${{ vars.BACKUP_BUCKET }}
+          AWS_REGION: ${{ vars.BACKUP_REGION }}
+          AWS_ENDPOINT_URL: https://s3.${{ vars.BACKUP_REGION }}.backblazeb2.com
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_KEY }}
+          # Not every service that speaks S3 knows the newer checksums
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+        run: scripts/backup.sh ${{ matrix.database }}
