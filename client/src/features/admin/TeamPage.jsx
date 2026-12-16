@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { UserPlus } from 'lucide-react';
 import { PageHeader } from './AdminLayout';
+import { InviteSent } from './InviteSent';
 import { useAuth } from '../auth/AuthContext';
 import { useRealtime } from '../chat/RealtimeContext';
-import { CopyField } from '../../components/CopyField';
 import { showError, showToast } from '../../components/toast';
 import { Avatar, Button, Card, Dialog, Field, fieldError, FormError, inputClass, Loading, LoadError } from '../../components/ui';
 import { api } from '../../lib/api';
@@ -165,13 +165,9 @@ function Member({ member, busy, onRole, onSwitch }) {
 function InviteForm({ onInvited }) {
   const form = useForm((body) => api.post('/admin/invites', body), { onSuccess: onInvited });
   if (form.isSuccess) {
-    const { email, link } = form.data;
     return (
       <div className="grid gap-4">
-        <p className="text-sm">
-          An email is on its way to {email}. You can also share this link yourself. It is shown only now and works once.
-        </p>
-        <CopyField label="Invitation link" value={link} />
+        <InviteSent {...form.data} />
         <Button variant="quiet" onClick={() => form.reset()}>
           Invite another person
         </Button>

@@ -1,5 +1,6 @@
 const bcrypt = require('bcrypt');
 const { User } = require('../users/user.model');
+const { HOME } = require('../companies/company.model');
 const oneTimeTokens = require('./oneTimeToken.service');
 const tokenService = require('./token.service');
 const mailer = require('../notifications/mailer');
@@ -25,7 +26,7 @@ async function register({ name, email, password }) {
     existing?.role === 'customer' && !existing.password && !existing.identities.length && !existing.emailVerified;
   if (existing && !canClaim) throw conflict('There is already an account with this email. Please sign in.');
 
-  const user = existing ?? new User({ email, role: 'customer' });
+  const user = existing ?? new User({ email, role: 'customer', company: HOME });
   user.set({ name, password: await hashPassword(password) });
   try {
     await user.save();
@@ -90,7 +91,21 @@ async function acceptInvite(token, { name, password }) {
   const invite = await oneTimeTokens.consume('invite', token);
   const user = (await User.findOne({ email: invite.email })) ?? new User({ email: invite.email });
   if (user.disabledAt) throw badRequest('This account is switched off. Ask an admin to switch it on again.');
-  user.set({ name, role: invite.role, emailVerified: true, password: await hashPassword(password) });
+  // The admin who saw the link could open it too, and so get into an account that
+  // is not theirs. Nor does it prove whose address this is.
+  if (!user.isNew && invite.linkShown) {
+    throw badRequest('There is already an account with this email. Ask for a new invitation.');
+  }
+  if (user.isStaff && !user.company.equals(invite.company)) {
+    throw badRequest('This email already belongs to the team of another company');
+  }
+  user.set({
+    name,
+    role: invite.role,
+    company: invite.company,
+    emailVerified: !invite.linkShown,
+    password: await hashPassword(password),
+  });
   await user.save();
   await tokenService.revokeUserSessions(user._id);
   return user;

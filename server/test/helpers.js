@@ -37,6 +37,7 @@ async function startServer(overrides = {}) {
   const { createRealtime } = require('../src/realtime/server');
   const emailQueue = require('../src/modules/notifications/emailQueue');
   const { User } = require('../src/modules/users/user.model');
+  const { HOME } = require('../src/modules/companies/company.model');
   const { hashPassword } = require('../src/modules/auth/auth.service');
 
   const emails = [];
@@ -45,6 +46,7 @@ async function startServer(overrides = {}) {
 
   await mongoose.connect(env.MONGO_URI);
   await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
+  await require('../src/modules/companies/adoptExisting').adoptExisting();
   server.on('request', createApp());
   const realtime = createRealtime(server);
   require('../src/modules/notifications/notification.service').start();
@@ -95,6 +97,7 @@ async function startServer(overrides = {}) {
       email,
       emailVerified: true,
       role,
+      company: HOME,
       password: await hashPassword(PASSWORD),
       ...fields,
     });

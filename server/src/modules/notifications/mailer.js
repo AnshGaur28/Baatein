@@ -1,6 +1,7 @@
 const env = require('../../config/env');
 const logger = require('../../config/logger');
 const emailQueue = require('./emailQueue');
+const { HOME } = require('../companies/company.model');
 const settingsService = require('../settings/settings.service');
 
 const escapeHtml = (value) =>
@@ -22,9 +23,9 @@ ${quote ? `<blockquote style="margin:0 0 24px;padding:12px 16px;border-left:3px 
 
 // A failed email must not undo the sign-up or message that caused it, so this
 // only says whether it worked.
-async function send(to, makeEmail) {
+async function send(companyId, to, makeEmail) {
   try {
-    const { companyName } = await settingsService.get();
+    const { companyName } = await settingsService.get(companyId);
     const { subject, ...content } = makeEmail(companyName);
     await emailQueue.send({ to, subject, fromName: companyName, ...render({ companyName, ...content }) });
     return true;
@@ -37,7 +38,7 @@ async function send(to, makeEmail) {
 const appLink = (path, query) => `${env.APP_URL}${path}${query ? `?${new URLSearchParams(query)}` : ''}`;
 
 const sendVerifyEmail = (user, token) =>
-  send(user.email, (companyName) => ({
+  send(user.company, user.email, (companyName) => ({
     subject: `Confirm your email for ${companyName}`,
     greeting: `Hi ${user.displayName},`,
     lines: ['Confirm this address so we can email you when somebody replies while you are away.'],
@@ -47,7 +48,7 @@ const sendVerifyEmail = (user, token) =>
   }));
 
 const sendPasswordReset = (user, token) =>
-  send(user.email, (companyName) => ({
+  send(user.company, user.email, (companyName) => ({
     subject: `Choose a new password for ${companyName}`,
     greeting: `Hi ${user.displayName},`,
     lines: ['Somebody asked to reset the password of your account.'],
@@ -58,8 +59,8 @@ const sendPasswordReset = (user, token) =>
 
 const inviteLink = (token) => appLink(`/invite/${token}`);
 
-const sendInvite = ({ email, role, inviterName }, token) =>
-  send(email, (companyName) => ({
+const sendInvite = ({ email, role, company, inviterName }, token) =>
+  send(company, email, (companyName) => ({
     subject: `Join the ${companyName} support team`,
     greeting: 'Hi,',
     lines: [`${inviterName} invited you to answer customers as ${role === 'admin' ? 'an admin' : 'an agent'}.`],
@@ -69,7 +70,7 @@ const sendInvite = ({ email, role, inviterName }, token) =>
   }));
 
 const sendMissedReply = (customer, { conversationId, agentName, preview }) =>
-  send(customer.email, (companyName) => ({
+  send(customer.company, customer.email, (companyName) => ({
     subject: `${agentName} from ${companyName} replied`,
     greeting: `Hi ${customer.displayName},`,
     lines: [`${agentName} answered while you were away:`],
@@ -80,7 +81,7 @@ const sendMissedReply = (customer, { conversationId, agentName, preview }) =>
   }));
 
 const sendMissedWebsiteReply = (to, customer, { agentName, websiteName, preview, link }) =>
-  send(to, () => ({
+  send(customer.company, to, () => ({
     subject: `${agentName} from ${websiteName} replied`,
     greeting: `Hi ${customer.displayName},`,
     lines: [`${agentName} answered your message on ${websiteName}:`],
@@ -118,7 +119,7 @@ const PLAN_NOTICES = {
 
 // The owner of a website has no account here, so they renew by answering.
 const sendPlanNotice = (to, { status, website, ...plan }) =>
-  send(to, (companyName) => ({
+  send(HOME, to, (companyName) => ({
     ...PLAN_NOTICES[status](plan),
     greeting: 'Hi,',
     button: 'Open your website',

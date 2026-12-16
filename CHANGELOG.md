@@ -7,6 +7,7 @@ All notable changes to this project are written down here. The format follows [K
 ### Added
 
 - A chat bubble for other websites. Admins add a website under Admin, Websites and paste one line into its pages. Visitors chat without an account, and the website can tell who is signed in there with a signed token. Pages can open, close and hide it.
+- Several companies can use one installation. Each has its own team, websites, chats, numbers, name and saved replies. The company that runs it adds the others under Admin, Companies and looks after their plans, but cannot read their chats.
 - Each website can have a monthly or yearly plan. The chat ends 7 days after the last paid day and comes back, with the same key and all chats, when an admin extends the plan. Payments are not part of it.
 - A daily check emails the owner of the website before a plan ends, when it has ended and when the chat is off. EventBridge and a Lambda start it on AWS, a scheduled GitHub workflow does it for free elsewhere.
 - The inbox and the list of all conversations can be filtered by website. Next to a chat the team sees the website, the page somebody wrote from and their device.
@@ -17,6 +18,8 @@ All notable changes to this project are written down here. The format follows [K
 
 - The app is now called Baatein. The migration renames the company name too, unless an admin already chose another one.
 - A privacy policy page, linked from the start and sign-in pages.
+- Only the company that runs the installation sets and extends plans. Everything that was there before belongs to that company.
+- Somebody who already has an account gets an invitation by email only. Admins no longer see that link, and a link they did see no longer confirms the email address.
 
 ### Fixed
 

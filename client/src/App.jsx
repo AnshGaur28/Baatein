@@ -25,6 +25,7 @@ const OverviewPage = lazyPage(() => import('./features/admin/OverviewPage'), 'Ov
 const TeamPage = lazyPage(() => import('./features/admin/TeamPage'), 'TeamPage');
 const ConversationsPage = lazyPage(() => import('./features/admin/ConversationsPage'), 'ConversationsPage');
 const WebsitesPage = lazyPage(() => import('./features/admin/WebsitesPage'), 'WebsitesPage');
+const CompaniesPage = lazyPage(() => import('./features/admin/CompaniesPage'), 'CompaniesPage');
 const SettingsPage = lazyPage(() => import('./features/admin/SettingsPage'), 'SettingsPage');
 const AccountPage = lazyPage(() => import('./features/account/AccountPage'), 'AccountPage');
 const PrivacyPage = lazyPage(() => import('./features/legal/PrivacyPage'), 'PrivacyPage');
@@ -75,7 +76,8 @@ export function App() {
                     <Route path="team" element={<TeamPage />} />
                     <Route path="conversations" element={<ConversationsPage />} />
                     <Route path="websites" element={<WebsitesPage />} />
-                    <Route path="settings" element={<SettingsPage />} />
+                    <Route path="companies" element={<CompaniesPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
                   </Route>
                 </Route>
               </Route>

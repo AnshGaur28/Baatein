@@ -34,6 +34,7 @@ async function startConversation(customer, { body, clientId, page }, userAgent) 
     throw tooMany('You already have several open conversations. Please continue in one of those.');
   }
   const conversation = await Conversation.create({
+    company: customer.company,
     customer: customer._id,
     subject: body.replace(/\s+/g, ' ').slice(0, 120),
     ...(customer.website && {

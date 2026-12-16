@@ -46,8 +46,8 @@ router.get('/counts', requireStaff, validate({ query: z.object({ websiteId }) })
   res.json(await conversationService.counts(req.user, req.input.query));
 });
 
-router.get('/websites', requireStaff, async (_req, res) => {
-  res.json(await websiteService.names());
+router.get('/websites', requireStaff, async (req, res) => {
+  res.json(await websiteService.names(req.user.company));
 });
 
 router.get('/:id', validate(byId), async (req, res) => {

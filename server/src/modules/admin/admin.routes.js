@@ -24,11 +24,11 @@ const router = Router();
 router.use(authenticate, requireAdmin);
 
 router.get('/stats', validate({ query: statsQuery }), async (req, res) => {
-  res.json(await statsService.overview(req.input.query));
+  res.json(await statsService.overview(req.user.company, req.input.query));
 });
 
-router.get('/team', async (_req, res) => {
-  res.json(await teamService.list());
+router.get('/team', async (req, res) => {
+  res.json(await teamService.list(req.user.company));
 });
 
 router.patch(
@@ -44,10 +44,11 @@ router.post('/invites', validate({ body: z.object({ email, role }) }), async (re
 });
 
 router.delete('/invites/:id', validate(byId), async (req, res) => {
-  await teamService.cancelInvite(req.input.params.id);
+  await teamService.cancelInvite(req.user.company, req.input.params.id);
   res.status(204).end();
 });
 
+router.use('/companies', require('../companies/company.routes'));
 router.use('/websites', require('../websites/website.routes'));
 
 module.exports = router;

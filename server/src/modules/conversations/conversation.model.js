@@ -1,10 +1,12 @@
 const mongoose = require('mongoose');
+const { companyField } = require('../companies/company.model');
 
 const STATUSES = ['open', 'assigned', 'resolved'];
 const { ObjectId } = mongoose.Schema.Types;
 
 const conversationSchema = new mongoose.Schema(
   {
+    company: companyField,
     customer: { type: ObjectId, ref: 'User', required: true },
     assignee: { type: ObjectId, ref: 'User', default: null },
     status: { type: String, enum: STATUSES, default: 'open', required: true },
@@ -33,10 +35,10 @@ const conversationSchema = new mongoose.Schema(
 );
 
 conversationSchema.index({ customer: 1, lastMessageAt: -1, _id: -1 });
-conversationSchema.index({ status: 1, lastMessageAt: -1, _id: -1 });
+conversationSchema.index({ company: 1, status: 1, lastMessageAt: -1, _id: -1 });
 conversationSchema.index({ assignee: 1, status: 1, lastMessageAt: -1, _id: -1 });
-conversationSchema.index({ lastMessageAt: -1, _id: -1 });
+conversationSchema.index({ company: 1, lastMessageAt: -1, _id: -1 });
 conversationSchema.index({ website: 1, lastMessageAt: -1, _id: -1 });
-conversationSchema.index({ createdAt: 1 });
+conversationSchema.index({ company: 1, createdAt: 1 });
 
 module.exports = { Conversation: mongoose.model('Conversation', conversationSchema), STATUSES };
