@@ -28,6 +28,8 @@ const schema = z
     BREVO_API_KEY: optional(z.string()),
     BREVO_API_URL: withDefault(z.url(), 'https://api.brevo.com'),
     EMAIL_FROM: optional(z.email()),
+    // Errors are also posted to this Slack channel.
+    SLACK_WEBHOOK_URL: optional(z.url()),
     // Lets a scheduler start the daily jobs. Without it they are off.
     JOBS_SECRET: optional(z.string().min(32)),
     GOOGLE_CLIENT_ID: optional(z.string()),

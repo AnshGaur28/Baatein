@@ -112,6 +112,7 @@ Every push to `main` is then released once its checks pass. Good to know:
 
   Without email, invitations can still be copied as a link. Without a bucket, files from chats are lost when the service restarts.
 - Emails about plans that end need something that starts the check every day. [plan-check.yml](.github/workflows/plan-check.yml) does that with GitHub Actions, which is free for public repositories. In GitHub, under Settings, Secrets and variables, Actions, add the variable `APP_URL` with the address of the app and the secret `JOBS_SECRET` with the same value as in Render. GitHub pauses schedules after 60 days without activity in the repository. Chats still end on time then, only the emails stop.
+- Problems can be posted to a Slack channel: errors in the app, at most once an hour each, and the app or its database not answering ([health.yml](.github/workflows/health.yml) looks four times a day). Alerts never contain what people typed. In Slack, create an app with an [incoming webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/) for the channel. Add its address as `SLACK_WEBHOOK_URL` in Render and as a secret in GitHub, under Settings, Secrets and variables, Actions. GitHub also needs the variable `APP_URL` with the address of the app.
 - One service is the limit. For more, use AWS.
 
 ### For development

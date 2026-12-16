@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const env = require('./config/env');
 const logger = require('./config/logger');
 const redis = require('./config/redis');
+const alerts = require('./lib/alerts');
 const { createApp } = require('./app');
 const { createRealtime } = require('./realtime/server');
 const notifications = require('./modules/notifications/notification.service');
@@ -42,7 +43,12 @@ async function start() {
   process.on('SIGINT', shutdown);
 }
 
-start().catch((error) => {
-  logger.fatal({ err: error }, 'could not start');
+// Told to Slack before the process ends, which the host then starts again.
+async function crash(error, message) {
+  logger.fatal({ err: error }, message);
+  await alerts.settled();
   process.exit(1);
-});
+}
+process.on('uncaughtException', (error) => crash(error, 'crashed'));
+
+start().catch((error) => crash(error, 'could not start'));
