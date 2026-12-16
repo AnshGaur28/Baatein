@@ -1,9 +1,11 @@
 const mongoose = require('mongoose');
 const { PLANS } = require('./plan');
+const { companyField } = require('../companies/company.model');
 
 // A website that shows the chat bubble.
 const websiteSchema = new mongoose.Schema(
   {
+    company: companyField,
     name: { type: String, required: true },
     // Public: it is part of the snippet on the website.
     key: { type: String, required: true, unique: true },
@@ -25,5 +27,7 @@ const websiteSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+websiteSchema.index({ company: 1, name: 1 });
 
 module.exports = mongoose.model('Website', websiteSchema);

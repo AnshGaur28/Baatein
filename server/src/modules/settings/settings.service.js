@@ -1,18 +1,18 @@
-const Settings = require('./settings.model');
+const { Company } = require('../companies/company.model');
 
-const view = ({ companyName, welcomeMessage, savedReplies }) => ({
-  companyName,
+const view = ({ name, welcomeMessage, savedReplies }) => ({
+  companyName: name,
   welcomeMessage,
   savedReplies: savedReplies.map(({ title, body }) => ({ title, body })),
 });
 
-const get = async () => view((await Settings.findById('workspace')) ?? new Settings());
+const get = async (companyId) => view((await Company.findById(companyId)) ?? new Company());
 
-const update = async (changes) =>
+const update = async (companyId, { companyName, ...changes }) =>
   view(
-    await Settings.findByIdAndUpdate(
-      'workspace',
-      { $set: changes },
+    await Company.findByIdAndUpdate(
+      companyId,
+      { $set: { ...changes, name: companyName } },
       { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     ),
   );

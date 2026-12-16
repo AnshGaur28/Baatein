@@ -5,7 +5,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { connectToHost, tellHost } from './host';
+import { CompaniesPage } from '../admin/CompaniesPage';
 import { WebsitesPage } from '../admin/WebsitesPage';
+import { AuthContext } from '../auth/AuthContext';
 import { textOn } from '../../lib/colour';
 import { createQueryClient } from '../../lib/queryClient';
 
@@ -14,6 +16,15 @@ const loader = readFileSync('public/widget.js', 'utf8');
 const settings = { name: 'Shop', colour: '#b4441e', greeting: 'Hi', position: 'right' };
 const json = (status, body) => new Response(JSON.stringify(body), { status });
 const post = (data, { origin, source }) => window.dispatchEvent(new MessageEvent('message', { data, origin, source }));
+
+const renderPage = (page, user) =>
+  render(
+    <AuthContext.Provider value={{ user }}>
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter>{page}</MemoryRouter>
+      </QueryClientProvider>
+    </AuthContext.Provider>,
+  );
 
 describe('the script on the website', () => {
   beforeEach(() => {
@@ -138,19 +149,13 @@ test('text stays readable on every colour', () => {
 });
 
 test('an admin adds a website with several addresses', async () => {
-  const website = { ...settings, id: '1', key: 'abc', origins: ['https://a.example'], enabled: true, plan: 'none' };
+  const website = { ...settings, id: '1', key: 'abc', origins: ['https://a.example'], enabled: true, plan: 'none', planStatus: 'active' };
   let websites = [];
   const fetch = vi.spyOn(window, 'fetch').mockImplementation(async (_url, { method }) => {
     if (method === 'POST') websites = [website];
     return json(200, method === 'POST' ? website : websites);
   });
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter>
-        <WebsitesPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  renderPage(<WebsitesPage />, { home: true });
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Add a website' }));
   await user.type(await screen.findByLabelText('Name'), 'Shop');
@@ -164,22 +169,37 @@ test('an admin adds a website with several addresses', async () => {
   expect(JSON.parse(body)).toMatchObject({ name: 'Shop', origins: ['https://a.example', 'https://b.example'] });
 });
 
-test('an admin sees that a plan has ended and extends it', async () => {
-  const ended = { paidUntil: '2026-01-31', worksUntil: '2026-02-07', planStatus: 'expired' };
-  let website = { ...settings, id: '1', key: 'abc', origins: ['https://a.example'], enabled: true, plan: 'monthly', ...ended };
-  vi.spyOn(window, 'fetch').mockImplementation(async (url, { method }) => {
-    if (method === 'POST') website = { ...website, paidUntil: '2027-01-31', planStatus: 'active' };
-    return json(200, method === 'POST' ? website : [website]);
+describe('the plan of a website', () => {
+  const ended = {
+    ...settings,
+    id: '1',
+    key: 'abc',
+    origins: ['https://a.example'],
+    enabled: true,
+    plan: 'monthly',
+    paidUntil: '2026-01-31',
+    worksUntil: '2026-02-07',
+    planStatus: 'expired',
+  };
+
+  test('the company that runs Baatein extends it', async () => {
+    let website = ended;
+    vi.spyOn(window, 'fetch').mockImplementation(async (url, { method }) => {
+      if (method === 'POST') website = { ...website, paidUntil: '2027-01-31', planStatus: 'active' };
+      const company = { id: 'c', name: 'Asha Sarees', members: 1, conversations: 2, websites: [website] };
+      return json(200, method === 'POST' ? website : [company]);
+    });
+    renderPage(<CompaniesPage />, { home: true });
+    expect(await screen.findByText(/Ended on .*2026/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Extend by a month' }));
+    expect(await screen.findByText(/Monthly\. Paid until .*2027/)).toBeVisible();
+    expect(fetch.mock.calls.some(([url]) => url.endsWith('/admin/websites/1/extend'))).toBe(true);
   });
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter>
-        <WebsitesPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-  expect(await screen.findByText(/^Ended on .*2026/)).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Extend by a month' }));
-  expect(await screen.findByText(/^Paid until .*2027/)).toBeVisible();
-  expect(fetch.mock.calls.some(([url]) => url.endsWith('/admin/websites/1/extend'))).toBe(true);
+
+  test('other companies see it but cannot change it', async () => {
+    vi.spyOn(window, 'fetch').mockImplementation(async () => json(200, [ended]));
+    renderPage(<WebsitesPage />, { home: false });
+    expect(await screen.findByText(/^Ended on .*2026/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: /plan|extend/i })).toBeNull();
+  });
 });

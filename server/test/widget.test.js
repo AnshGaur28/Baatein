@@ -17,8 +17,6 @@ const form = {
   greeting: 'Hi there',
   position: 'right',
   enabled: true,
-  plan: 'none',
-  ownerEmail: 'owner@example.com',
 };
 
 let app;
@@ -285,13 +283,14 @@ test('devices are described in two words', () => {
 
 test('the chat ends with the plan and comes back when it is extended', async () => {
   const today = plans.today();
-  const { body: shop } = await admin
-    .post('/admin/websites', { ...form, name: 'Paying shop', plan: 'monthly', paidUntil: today })
-    .expect(201);
-  assert.equal(shop.planStatus, 'active');
+  const { body: shop } = await admin.post('/admin/websites', { ...form, name: 'Paying shop' }).expect(201);
+  assert.equal(shop.plan, 'none');
   const setPaidUntil = (paidUntil) =>
-    admin.put(`/admin/websites/${shop.id}`, { ...form, plan: 'monthly', paidUntil }).expect(200);
+    admin
+      .put(`/admin/websites/${shop.id}/plan`, { plan: 'monthly', paidUntil, ownerEmail: 'owner@example.com' })
+      .expect(200);
   const bubble = () => http().get(`/api/v1/widget/${shop.key}`);
+  assert.equal((await setPaidUntil(today)).body.planStatus, 'active');
   const visitor = (await widget('/visitors', {}, shop.key).expect(201)).body;
 
   assert.equal((await setPaidUntil(plans.addDays(today, -7))).body.planStatus, 'grace');
@@ -313,14 +312,16 @@ test('the chat ends with the plan and comes back when it is extended', async () 
 });
 
 test('plans need a date and an owner, and only admins change them', async () => {
-  const tomorrow = plans.addDays(plans.today(), 1);
-  await admin.post('/admin/websites', { ...form, plan: 'yearly', paidUntil: tomorrow, ownerEmail: '' }).expect(400);
-  await admin.post('/admin/websites', { ...form, plan: 'yearly', paidUntil: tomorrow, ownerEmail: 'asha@' }).expect(400);
-  await admin.post('/admin/websites', { ...form, plan: 'yearly' }).expect(400);
-  await admin.post('/admin/websites', { ...form, plan: 'yearly', paidUntil: '2027-02-30' }).expect(400);
-  await admin.post(`/admin/websites/${website.id}/extend`).expect(400);
+  const route = `/admin/websites/${website.id}/plan`;
+  const plan = { plan: 'yearly', paidUntil: plans.addDays(plans.today(), 1), ownerEmail: 'owner@example.com' };
+  for (const wrong of [{ ownerEmail: '' }, { ownerEmail: 'asha@' }, { paidUntil: null }, { paidUntil: '2027-02-30' }]) {
+    await admin.put(route, { ...plan, ...wrong }).expect(400);
+  }
+  await agent.put(route, plan).expect(403);
   await agent.post(`/admin/websites/${website.id}/extend`).expect(403);
-  const { body } = await admin.put(`/admin/websites/${website.id}`, { ...form, paidUntil: '2020-01-01' }).expect(200);
+  await admin.post(`/admin/websites/${website.id}/extend`).expect(400);
+  await admin.put(route, plan).expect(200);
+  const { body } = await admin.put(route, { plan: 'none', paidUntil: '2020-01-01' }).expect(200);
   assert.equal(body.paidUntil, null);
   assert.equal(body.planStatus, 'active', 'without a plan nothing ends');
 });

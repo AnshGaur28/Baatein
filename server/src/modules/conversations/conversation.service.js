@@ -10,11 +10,13 @@ const RELATED = ['customer', 'assignee', 'website'];
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Staff can open every conversation, customers only their own. Others get the
+// Staff can open every conversation of their company, customers only their own. Others get the
 // same answer as for a conversation that does not exist.
 async function getForUser(user, conversationId) {
   const conversation = await Conversation.findById(conversationId).populate(RELATED);
-  const allowed = conversation && (user.isStaff || conversation.customer._id.equals(user._id));
+  const allowed =
+    conversation &&
+    (user.isStaff ? conversation.company.equals(user.company) : conversation.customer._id.equals(user._id));
   if (!allowed) throw notFound('Conversation not found');
   return conversation;
 }
@@ -39,9 +41,13 @@ const VIEWS = {
   all: () => ({}),
 };
 
-async function searchFilter(text) {
+async function searchFilter(company, text) {
   const pattern = new RegExp(escapeRegex(text), 'i');
-  const customers = await User.find({ role: 'customer', $or: [{ name: pattern }, { email: pattern }, { contactEmail: pattern }] })
+  const customers = await User.find({
+    company,
+    role: 'customer',
+    $or: [{ name: pattern }, { email: pattern }, { contactEmail: pattern }],
+  })
     .select('_id')
     .limit(100);
   return { $or: [{ subject: pattern }, { customer: { $in: customers.map((customer) => customer._id) } }] };
@@ -53,9 +59,9 @@ const websiteFilter = (websiteId) => (websiteId ? { website: websiteId === 'none
 async function list(user, { view, search, customerId, websiteId, cursor }) {
   const filters = [];
   if (user.isStaff) {
-    filters.push(VIEWS[view](user), websiteFilter(websiteId));
+    filters.push({ company: user.company }, VIEWS[view](user), websiteFilter(websiteId));
     if (customerId) filters.push({ customer: customerId });
-    if (search) filters.push(await searchFilter(search));
+    if (search) filters.push(await searchFilter(user.company, search));
   } else {
     filters.push({ customer: user._id });
   }
@@ -70,10 +76,10 @@ async function list(user, { view, search, customerId, websiteId, cursor }) {
 }
 
 async function counts(user, { websiteId }) {
-  const website = websiteFilter(websiteId);
+  const scope = { company: user.company, ...websiteFilter(websiteId) };
   const [queue, mine, team, mineUnread] = await Promise.all([
-    ...['queue', 'mine', 'team'].map((view) => Conversation.countDocuments({ ...VIEWS[view](user), ...website })),
-    Conversation.countDocuments({ ...VIEWS.mine(user), ...website, unreadByStaff: { $gt: 0 } }),
+    ...['queue', 'mine', 'team'].map((view) => Conversation.countDocuments({ ...VIEWS[view](user), ...scope })),
+    Conversation.countDocuments({ ...VIEWS.mine(user), ...scope, unreadByStaff: { $gt: 0 } }),
   ]);
   return { queue, mine, team, mineUnread };
 }
@@ -110,7 +116,12 @@ async function assignToSelf(agent, conversationId) {
 
 async function transfer(agent, conversationId, { agentId, note }) {
   const conversation = await getForUser(agent, conversationId);
-  const target = await User.findOne({ _id: agentId, role: { $in: ['agent', 'admin'] }, disabledAt: null });
+  const target = await User.findOne({
+    _id: agentId,
+    company: agent.company,
+    role: { $in: ['agent', 'admin'] },
+    disabledAt: null,
+  });
   if (!target) throw badRequest('That colleague is not available');
   if (conversation.status === 'assigned' && conversation.assignee?._id.equals(target._id)) {
     throw conflict(`${target.displayName} already has this conversation`);

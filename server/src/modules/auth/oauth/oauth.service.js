@@ -3,6 +3,7 @@ const { SignJWT, jwtVerify } = require('jose');
 const env = require('../../../config/env');
 const providers = require('./providers');
 const { User } = require('../../users/user.model');
+const { HOME } = require('../../companies/company.model');
 const tokenService = require('../token.service');
 const { randomToken } = require('../../../lib/crypto');
 const { badRequest, conflict, forbidden, notFound } = require('../../../lib/errors');
@@ -72,6 +73,7 @@ async function findOrCreateUser(provider, profile) {
     avatarUrl: profile.avatarUrl,
     identities: [identity],
     role: 'customer',
+    company: HOME,
   });
 }
 

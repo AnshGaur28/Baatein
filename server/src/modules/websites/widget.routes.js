@@ -50,7 +50,7 @@ router.get('/:key', async (req, res) => {
     // Helmet keeps other websites out otherwise.
     res.set({ 'access-control-allow-origin': from, 'cross-origin-resource-policy': 'cross-origin' });
   }
-  res.json({ name, colour, greeting, position, origins, teamOnline: await presence.isTeamOnline() });
+  res.json({ name, colour, greeting, position, origins, teamOnline: await presence.isTeamOnline(req.website.company) });
 });
 
 router.post('/:key/session', validate({ body: z.object({ token, identity }) }), async (req, res) => {

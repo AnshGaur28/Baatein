@@ -56,8 +56,9 @@ function registerHandlers(socket) {
 async function authenticate(socket, next) {
   try {
     const { user, sessionId } = await tokenService.verifyAccessToken(String(socket.handshake.auth?.token ?? ''));
-    Object.assign(socket.data, { userId: user.id, isStaff: user.isStaff });
-    socket.join([rooms.user(user.id), rooms.session(sessionId), ...(user.isStaff ? [rooms.STAFF] : [])]);
+    Object.assign(socket.data, { userId: user.id, isStaff: user.isStaff, companyId: String(user.company) });
+    socket.join([rooms.user(user.id), rooms.session(sessionId), rooms.company(user.company)]);
+    if (user.isStaff) socket.join(rooms.staff(user.company));
     next();
   } catch (error) {
     const { code, message } = describeError(error);
@@ -66,9 +67,9 @@ async function authenticate(socket, next) {
 }
 
 function trackPresence(io, socket) {
-  const { userId } = socket.data;
-  // Everybody may know whether an agent is there, only staff about a customer.
-  const audience = socket.data.isStaff ? io : io.to(rooms.STAFF);
+  const { userId, isStaff, companyId } = socket.data;
+  // Customers may know whether an agent is there, only staff about a customer.
+  const audience = io.to(isStaff ? rooms.company(companyId) : rooms.staff(companyId));
   const announce = (online) => audience.emit('presence', { userId, online });
 
   announce(true);
