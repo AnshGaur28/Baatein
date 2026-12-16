@@ -1,0 +1,31 @@
+# Looks a few times a day whether the live app works, and tells Slack when it does
+# not. More often would keep the free server awake all month. Does nothing until
+# APP_URL (variable) is set, see README.md.
+name: Health
+
+on:
+  schedule:
+    - cron: '17 2,8,14,20 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask the app and its database
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        # A free server that sleeps needs about a minute to answer.
+        run: |
+          curl --fail --silent --show-error --output /dev/null --max-time 120 --retry 3 --retry-delay 20 --retry-all-errors "$APP_URL/readyz"
+      - name: Tell Slack
+        if: failure()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          TEXT: ':rotating_light: *Baatein* The app or its database does not answer. <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|See the run>'
+        run: |
+          [ -z "$SLACK_WEBHOOK_URL" ] || curl --fail --silent --show-error --json "$(jq --null-input '{text: env.TEXT}')" "$SLACK_WEBHOOK_URL"
