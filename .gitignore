@@ -8,3 +8,6 @@ server/uploads
 *.tfstate*
 *.tfvars
 !*.tfvars.example
+backup.key
+backup.gz
+*.age

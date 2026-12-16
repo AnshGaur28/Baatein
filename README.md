@@ -113,7 +113,66 @@ Every push to `main` is then released once its checks pass. Good to know:
   Without email, invitations can still be copied as a link. Without a bucket, files from chats are lost when the service restarts.
 - Emails about plans that end need something that starts the check every day. [plan-check.yml](.github/workflows/plan-check.yml) does that with GitHub Actions, which is free for public repositories. In GitHub, under Settings, Secrets and variables, Actions, add the variable `APP_URL` with the address of the app and the secret `JOBS_SECRET` with the same value as in Render. GitHub pauses schedules after 60 days without activity in the repository. Chats still end on time then, only the emails stop.
 - Problems can be posted to a Slack channel: errors in the app, at most once an hour each, and the app or its database not answering ([health.yml](.github/workflows/health.yml) looks four times a day). Alerts never contain what people typed. In Slack, create an app with an [incoming webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/) for the channel. Add its address as `SLACK_WEBHOOK_URL` in Render and as a secret in GitHub, under Settings, Secrets and variables, Actions. GitHub also needs the variable `APP_URL` with the address of the app.
+- Free Atlas clusters have no backups. See [Backups](#backups) for a free one.
 - One service is the limit. For more, use AWS.
+
+### Backups
+
+[backup.yml](.github/workflows/backup.yml) copies the databases of Baatein and [Dukaan](https://github.com/AnshGaur28/Dukaan) to a private Backblaze B2 bucket every night. Each copy is encrypted before it leaves GitHub, and only a key that you keep can open it. Files from chats are not included.
+
+To switch it on:
+
+1. Install the tools on your computer, then create the key. This prints the public key and writes the private one to `backup.key`.
+
+   ```bash
+   brew install age mongodb/brew/mongodb-database-tools
+   ```
+
+   ```bash
+   age-keygen -o backup.key
+   ```
+
+   Put the content of `backup.key` in your password manager and delete the file. Never add it to GitHub. **Without it no backup can be opened.**
+2. In Atlas, add a database user for backups only. Under specific privileges, give it `read` on `chatapp_v2` and `read` on `edukaan_v2`.
+3. In Backblaze, create a private bucket for backups only. In its lifecycle settings, add a rule for all files: hide them 14 days after the upload and delete them 1 day after that.
+4. Create an application key for that bucket only, with the access type "Write Only".
+5. In GitHub, under Settings, Secrets and variables, Actions, add these. `BACKUP_BUCKET` comes last, because it switches the backup on.
+
+   | Kind | Name | Value |
+   | --- | --- | --- |
+   | Secret | `BACKUP_MONGO_URI` | Address of the cluster with the new user, without the name of a database |
+   | Secret | `BACKUP_PUBLIC_KEY` | The public key, starts with `age1` |
+   | Secret | `BACKUP_KEY_ID` | `keyID` from Backblaze |
+   | Secret | `BACKUP_KEY` | `applicationKey` from Backblaze |
+   | Variable | `BACKUP_REGION` | The middle of the bucket's endpoint, such as `eu-central-003` |
+   | Variable | `BACKUP_BUCKET` | Name of the bucket |
+
+6. Under Actions, Backup, choose Run workflow. Then restore that copy once, as described below.
+
+GitHub sends an email when a backup fails, and with the secret `SLACK_WEBHOOK_URL` it also posts to Slack. Do not ignore it, and look at the bucket now and then: old copies are deleted after 14 days even if no new ones arrive, and GitHub pauses schedules after 60 days without activity in the repository.
+
+#### Restore
+
+This puts the copy next to the live database, under a new name, so nothing is overwritten.
+
+1. In Backblaze, download the newest file from the folder of the database.
+2. Save the private key as `backup.key` and decrypt the file:
+
+   ```bash
+   age --decrypt --identity backup.key --output backup.gz chatapp_v2-DATE.archive.gz.age
+   ```
+
+3. Restore it with a database user that may write. The command asks for the password.
+
+   ```bash
+   mongorestore --uri="mongodb+srv://USER@CLUSTER.mongodb.net" --gzip --archive=backup.gz --nsFrom='chatapp_v2.*' --nsTo='chatapp_restored.*'
+   ```
+
+   It must end with `0 document(s) failed to restore`.
+4. Look at the data in Atlas. To use it, put `chatapp_restored` as the name of the database into `MONGO_URI` in Render.
+5. Delete `backup.gz` and `backup.key` from your computer.
+
+For Dukaan, use `edukaan_v2` and `edukaan_restored`. If the cluster itself is gone, create a new one first. Anything written after the backup is lost.
 
 ### For development
 
@@ -146,6 +205,8 @@ cd client && npm test
 ```
 
 The server tests start the real server with real sockets against a temporary MongoDB, and a stand-in for Google and X. Set `TEST_REDIS_URL` to include the test with two servers.
+
+`scripts/backup.test.sh` backs up made-up data from a temporary MongoDB and restores it.
 
 ## Update from version 1
 
