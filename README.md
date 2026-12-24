@@ -132,7 +132,7 @@ To switch it on:
    ```
 
    Put the content of `backup.key` in your password manager and delete the file. Never add it to GitHub. **Without it no backup can be opened.**
-2. In Atlas, add a database user for backups only. Under specific privileges, give it `read` on `chatapp_v2` and `read` on `edukaan_v2`.
+2. In Atlas, add a database user for backups only. Under specific privileges, give it `read` on `chatapp_v2`, `edukaan_v2` and `test`, which both apps share until their data is split.
 3. In Backblaze, create a private bucket for backups only. In its lifecycle settings, add a rule for all files: hide them 14 days after the upload and delete them 1 day after that.
 4. Create an application key for that bucket only, with the access type "Write Only".
 5. In GitHub, under Settings, Secrets and variables, Actions, add these. `BACKUP_BUCKET` comes last, because it switches the backup on.
