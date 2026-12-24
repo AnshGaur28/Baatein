@@ -18,7 +18,9 @@ jobs:
     strategy:
       fail-fast: false # One broken database must not stop the backup of the other
       matrix:
-        database: [chatapp_v2, edukaan_v2]
+        # Both live apps still share this one. Once their data is split, back up
+        # chatapp_v2 and edukaan_v2 instead: an empty database fails the job.
+        database: [test]
     steps:
       - uses: actions/checkout@v7
       - run: scripts/install-backup-tools.sh
