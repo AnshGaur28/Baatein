@@ -18,6 +18,7 @@ const form = {
   position: 'right',
   enabled: true,
   plan: 'none',
+  ownerEmail: 'owner@example.com',
 };
 
 let app;
@@ -311,7 +312,10 @@ test('the chat ends with the plan and comes back when it is extended', async () 
   assert.equal(session.user.id, visitor.user.id, 'the chat of the visitor is still there');
 });
 
-test('plans need a date, and only admins change them', async () => {
+test('plans need a date and an owner, and only admins change them', async () => {
+  const tomorrow = plans.addDays(plans.today(), 1);
+  await admin.post('/admin/websites', { ...form, plan: 'yearly', paidUntil: tomorrow, ownerEmail: '' }).expect(400);
+  await admin.post('/admin/websites', { ...form, plan: 'yearly', paidUntil: tomorrow, ownerEmail: 'asha@' }).expect(400);
   await admin.post('/admin/websites', { ...form, plan: 'yearly' }).expect(400);
   await admin.post('/admin/websites', { ...form, plan: 'yearly', paidUntil: '2027-02-30' }).expect(400);
   await admin.post(`/admin/websites/${website.id}/extend`).expect(400);

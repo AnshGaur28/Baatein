@@ -14,6 +14,7 @@ const adminView = (website) => ({
   enabled: website.enabled,
   plan: website.plan,
   paidUntil: website.paidUntil ?? null,
+  ownerEmail: website.ownerEmail ?? null,
   planStatus: plans.statusOf(website),
   worksUntil: plans.worksUntil(website),
 });

@@ -26,6 +26,7 @@ const form = (name, daysLeft, changes) => ({
   position: 'right',
   enabled: true,
   plan: 'monthly',
+  ownerEmail: 'Asha@Example.com',
   paidUntil: plans.addDays(DAY, daysLeft),
   ...changes,
 });
@@ -35,7 +36,7 @@ async function subjects() {
   app.emails.length = 0;
   const { body } = await run().expect(200);
   assert.equal(body.notices, app.emails.length);
-  assert.ok(app.emails.every(({ to }) => to === admin.email), 'only admins hear about plans');
+  assert.ok(app.emails.every(({ to }) => to === 'asha@example.com'), 'only the owner hears about the plan');
   return app.emails.map(({ subject }) => subject).sort();
 }
 
@@ -45,7 +46,7 @@ test('only the scheduler can start the check', async () => {
   await admin.post('/jobs/plan-check').expect(401);
 });
 
-test('admins get one email before a plan ends, one when it has ended and one when the chat is off', async () => {
+test('the owner gets one email before a plan ends, one when it has ended and one when the chat is off', async () => {
   const shop = await add('Ends soon', 7);
   await add('In its extra days', -1);
   await add('Over', -8);
@@ -64,6 +65,16 @@ test('admins get one email before a plan ends, one when it has ended and one whe
   assert.deepEqual(await subjects(), ['The plan of Ends soon has ended']);
   await admin.post(`/admin/websites/${shop.id}/extend`).expect(200);
   assert.deepEqual(await subjects(), []);
+});
+
+test('the owner can answer the email and gets no links to the admin area', async () => {
+  await add('Asha Sarees', 3);
+  app.emails.length = 0;
+  await run().expect(200, { notices: 1 });
+  const [{ text }] = app.emails;
+  assert.ok(text.includes('answer this email'));
+  assert.ok(text.includes('https://shop.example'));
+  assert.ok(!text.includes('/admin'));
 });
 
 test('an email that could not be sent is tried again by the next run', async (t) => {
