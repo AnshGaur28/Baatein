@@ -267,10 +267,12 @@ describe('the inbox', () => {
 
   test('the list continues where the last page stopped', async () => {
     const { Conversation } = require('../src/modules/conversations/conversation.model');
+    const { HOME } = require('../src/modules/companies/company.model');
     const customer = await app.createPerson('customer');
     const sameMoment = new Date('2026-01-01T00:00:00Z');
     await Conversation.insertMany(
       Array.from({ length: 65 }, (_, index) => ({
+        company: HOME,
         customer: customer.id,
         subject: `chat ${index}`,
         lastMessageAt: sameMoment,

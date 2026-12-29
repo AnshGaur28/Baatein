@@ -93,7 +93,7 @@ async function findOrCreate(website, { externalId, details }) {
   try {
     return await User.findOneAndUpdate(
       person,
-      { $set: details, $setOnInsert: { role: 'customer' } },
+      { $set: details, $setOnInsert: { role: 'customer', company: website.company } },
       { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     );
   } catch (error) {
@@ -107,7 +107,12 @@ async function findOrCreate(website, { externalId, details }) {
 async function create(website, { identity }, userAgent) {
   const user = identity
     ? await findOrCreate(website, await verifyIdentity(website, identity))
-    : await User.create({ role: 'customer', website: website._id, name: `Visitor ${randomCode()}` });
+    : await User.create({
+        role: 'customer',
+        company: website.company,
+        website: website._id,
+        name: `Visitor ${randomCode()}`,
+      });
   return begin(user, userAgent);
 }
 

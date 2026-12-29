@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { companyField } = require('../companies/company.model');
 
 const ROLES = ['customer', 'agent', 'admin'];
 
@@ -17,6 +18,7 @@ const userSchema = new mongoose.Schema(
         providerId: { type: String, required: true },
       },
     ],
+    company: companyField,
     role: { type: String, enum: ROLES, required: true, default: 'customer' },
     avatarUrl: String,
     mobile: String,
@@ -44,7 +46,7 @@ userSchema.index(
   { website: 1, externalId: 1 },
   { unique: true, partialFilterExpression: { externalId: { $type: 'string' } } },
 );
-userSchema.index({ role: 1, name: 1 });
+userSchema.index({ company: 1, role: 1, name: 1 });
 
 userSchema.virtual('displayName').get(function displayName() {
   return this.name || this.username || this.email || 'Unknown';

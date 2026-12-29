@@ -29,6 +29,9 @@ Services do not know about sockets. They announce what happened on a small in-pr
 
 ```mermaid
 erDiagram
+  COMPANY ||--o{ USER : "has as team and customers"
+  COMPANY ||--o{ WEBSITE : has
+  COMPANY ||--o{ CONVERSATION : has
   USER ||--o{ SESSION : "is signed in on"
   USER ||--o{ CONVERSATION : "writes as customer"
   USER |o--o{ CONVERSATION : "handles as agent"
@@ -40,6 +43,8 @@ erDiagram
 ```
 
 - A message is a text, a file, a note for the team or an event such as "Asha joined". All of them share one timeline.
+- Every person, conversation and website belongs to one company. Services filter by the company of whoever asks, live events go to rooms of that company, and `test/companies.test.js` tries to get at another company with known ids. The company that runs the installation has a fixed id. Its admins add companies and set plans, but cannot read the chats of others.
+- An invitation link is shown to the admin only for a new email address. Somebody who already has an account gets it by email only, or the admin could use it to enter that account.
 - A conversation carries a copy of its last message and both unread counters, so the inbox needs a single query.
 - Lists use cursors instead of page numbers. New messages do not shift the pages, and page 100 is as fast as page 1.
 - Sessions, email links, unsent files and old notifications expire through TTL indexes.
@@ -147,4 +152,4 @@ What breaks when something fails:
 - **Search** uses a regular expression over subject, name and address. It does not search inside messages and needs a search index once there are many customers.
 - **Visitors are never removed** by themselves, and an admin cannot block one yet.
 - **Uploaded files that were never sent** lose their database entry after a day, but the object stays in S3. Files are not scanned for viruses.
-- **Not there yet:** automatic assignment, opening hours, several companies in one installation, deleting an account, and tracing across services.
+- **Not there yet:** automatic assignment, opening hours, deleting an account, and tracing across services.

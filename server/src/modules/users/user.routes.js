@@ -30,10 +30,11 @@ router.put('/me', validate({ body: profileBody }), async (req, res) => {
 });
 
 // Colleagues a conversation can be passed to.
-router.get('/team', requireStaff, async (_req, res) => {
+router.get('/team', requireStaff, async (req, res) => {
+  const { company } = req.user;
   const [team, online] = await Promise.all([
-    User.find({ role: { $in: ['agent', 'admin'] }, disabledAt: null }).sort({ name: 1 }),
-    presence.onlineStaffIds(),
+    User.find({ company, role: { $in: ['agent', 'admin'] }, disabledAt: null }).sort({ name: 1 }),
+    presence.onlineStaffIds(company),
   ]);
   res.json(team.map((user) => ({ ...publicUser(user), online: online.has(user.id) })));
 });

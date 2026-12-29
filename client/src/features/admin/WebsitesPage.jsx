@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle, Plus } from 'lucide-react';
 import { PageHeader } from './AdminLayout';
+import { Plan } from './Plan';
+import { useAuth } from '../auth/AuthContext';
 import { CopyField } from '../../components/CopyField';
 import { showError, showToast } from '../../components/toast';
 import { Button, Card, Dialog, Empty, Field, fieldError, FormError, inputClass, Loading, LoadError } from '../../components/ui';
 import { api } from '../../lib/api';
 import { textOn } from '../../lib/colour';
-import { formatPlainDate } from '../../lib/format';
 import { usePageTitle } from '../../lib/hooks';
 
 const KEY = ['admin-websites'];
@@ -18,24 +19,7 @@ const NEW = {
   greeting: 'Hi! How can we help?',
   position: 'right',
   enabled: true,
-  plan: 'none',
-  paidUntil: null,
-  ownerEmail: null,
 };
-const PLANS = {
-  none: { label: 'No end date' },
-  monthly: { label: 'Monthly', months: 1, extend: 'Extend by a month' },
-  yearly: { label: 'Yearly', months: 12, extend: 'Extend by a year' },
-};
-
-function inMonths(count) {
-  const date = new Date();
-  const dayOfMonth = date.getDate();
-  date.setMonth(date.getMonth() + count);
-  // 31 January plus a month is the last day of February
-  if (date.getDate() !== dayOfMonth) date.setDate(0);
-  return date.toLocaleDateString('sv');
-}
 
 export function WebsitesPage() {
   usePageTitle('Websites');
@@ -79,6 +63,7 @@ const snippet = (website) =>
   `<script async src="${window.location.origin}/widget.js" data-website="${website.key}"></script>`;
 
 function Website({ website, onEdit }) {
+  const { home } = useAuth().user;
   return (
     <Card className="grid gap-5 p-5">
       <div className="flex flex-wrap items-start gap-3">
@@ -92,7 +77,7 @@ function Website({ website, onEdit }) {
           Edit
         </Button>
       </div>
-      {website.plan !== 'none' && <Plan website={website} />}
+      {(home || website.plan !== 'none') && <Plan website={website} editable={home} />}
       <div>
         <h3 className="mb-1.5 text-sm font-semibold">Show the bubble</h3>
         <p className="mb-2 text-sm text-muted">
@@ -102,37 +87,6 @@ function Website({ website, onEdit }) {
       </div>
       <Secret website={website} />
     </Card>
-  );
-}
-
-function Plan({ website }) {
-  const queryClient = useQueryClient();
-  const { label, extend } = PLANS[website.plan];
-  const save = useMutation({
-    mutationFn: () => api.post(`/admin/websites/${website.id}/extend`),
-    onSuccess: ({ paidUntil }) => {
-      showToast(`Paid until ${formatPlainDate(paidUntil)}`);
-      return queryClient.invalidateQueries({ queryKey: KEY });
-    },
-    onError: showError,
-  });
-  const paidUntil = formatPlainDate(website.paidUntil);
-  const text = {
-    active: `Paid until ${paidUntil}`,
-    grace: `Ended on ${paidUntil}. The chat still works until ${formatPlainDate(website.worksUntil)}.`,
-    expired: `Ended on ${paidUntil}. The bubble is not shown any more.`,
-  }[website.planStatus];
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h3 className="text-sm font-semibold">{label} plan</h3>
-        <p className={`text-sm ${website.planStatus === 'active' ? 'text-muted' : 'font-medium text-danger'}`}>{text}</p>
-      </div>
-      <Button variant="secondary" busy={save.isPending} onClick={() => save.mutate()}>
-        {extend}
-      </Button>
-    </div>
   );
 }
 
@@ -250,42 +204,6 @@ function WebsiteForm({ saved, onSaved }) {
             </select>
           </label>
         </div>
-        <div className="flex gap-4">
-          <label className="flex-1 text-sm font-semibold">
-            Plan
-            <select
-              value={form.plan}
-              onChange={({ target: { value } }) =>
-                setForm({ ...form, plan: value, paidUntil: value === 'none' ? null : inMonths(PLANS[value].months) })
-              }
-              className={`${inputClass} mt-1.5 h-11`}
-            >
-              {Object.entries(PLANS).map(([value, { label }]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {form.plan !== 'none' && (
-            <Field type="date" label="Paid until" className="flex-1" {...field('paidUntil')} value={form.paidUntil ?? ''} />
-          )}
-        </div>
-        {form.plan !== 'none' && (
-          <>
-            <p className="-mt-2 text-sm text-muted">
-              The bubble disappears 7 days after this date, unless you extend it.
-            </p>
-            <Field
-              type="email"
-              label="Email of the owner"
-              placeholder="name@example.com"
-              hint="Gets an email a week before the plan ends, when it has ended and when the chat is off."
-              {...field('ownerEmail')}
-              value={form.ownerEmail ?? ''}
-            />
-          </>
-        )}
         <label className="flex items-center gap-2.5 text-sm font-semibold">
           <input
             type="checkbox"

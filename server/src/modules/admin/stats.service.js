@@ -6,9 +6,9 @@ const DAY = 24 * 60 * 60 * 1000;
 const round = (value, digits) => (value === null || value === undefined ? null : Number(value.toFixed(digits)));
 
 // One row per day, also for days on which nothing happened.
-async function perDay(since, days, timezone) {
+async function perDay(company, since, days, timezone) {
   const countBy = (field) => [
-    { $match: { [field]: { $gte: since } } },
+    { $match: { company, [field]: { $gte: since } } },
     { $group: { _id: { $dateToString: { date: `$${field}`, format: '%Y-%m-%d', timezone } }, count: { $sum: 1 } } },
   ];
   const [started, resolved] = await Promise.all(
@@ -23,26 +23,26 @@ async function perDay(since, days, timezone) {
   });
 }
 
-async function replySpeed(since) {
+async function replySpeed(company, since) {
   const [row] = await Conversation.aggregate([
-    { $match: { createdAt: { $gte: since }, firstReplyAt: { $type: 'date' } } },
+    { $match: { company, createdAt: { $gte: since }, firstReplyAt: { $type: 'date' } } },
     { $project: { wait: { $subtract: ['$firstReplyAt', '$createdAt'] } } },
     { $group: { _id: null, median: { $median: { input: '$wait', method: 'approximate' } } } },
   ]);
   return row ? Math.round(row.median / 1000) : null;
 }
 
-async function ratings(since) {
+async function ratings(company, since) {
   const [row] = await Conversation.aggregate([
-    { $match: { 'rating.at': { $gte: since } } },
+    { $match: { company, 'rating.at': { $gte: since } } },
     { $group: { _id: null, average: { $avg: '$rating.score' }, count: { $sum: 1 } } },
   ]);
   return { average: round(row?.average, 1), count: row?.count ?? 0 };
 }
 
-async function perAgent(since) {
+async function perAgent(company, since) {
   const rows = await Conversation.aggregate([
-    { $match: { assignee: { $ne: null }, $or: [{ status: 'assigned' }, { resolvedAt: { $gte: since } }] } },
+    { $match: { company, assignee: { $ne: null }, $or: [{ status: 'assigned' }, { resolvedAt: { $gte: since } }] } },
     {
       $group: {
         _id: '$assignee',
@@ -64,15 +64,15 @@ async function perAgent(since) {
   }));
 }
 
-async function overview({ days, timezone }) {
+async function overview(company, { days, timezone }) {
   const since = new Date(Date.now() - days * DAY);
   const [waiting, active, daily, medianFirstReplySeconds, rating, agents] = await Promise.all([
-    Conversation.countDocuments({ status: 'open' }),
-    Conversation.countDocuments({ status: 'assigned' }),
-    perDay(since, days, timezone),
-    replySpeed(since),
-    ratings(since),
-    perAgent(since),
+    Conversation.countDocuments({ company, status: 'open' }),
+    Conversation.countDocuments({ company, status: 'assigned' }),
+    perDay(company, since, days, timezone),
+    replySpeed(company, since),
+    ratings(company, since),
+    perAgent(company, since),
   ]);
   return { waiting, active, daily, medianFirstReplySeconds, rating, agents };
 }

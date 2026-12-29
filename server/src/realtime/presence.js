@@ -15,8 +15,8 @@ async function userIdsIn(room) {
 }
 
 const isOnline = async (userId) => (await userIdsIn(rooms.user(userId))).size > 0;
-const isTeamOnline = async () => (await userIdsIn(rooms.STAFF)).size > 0;
-const onlineStaffIds = () => userIdsIn(rooms.STAFF);
+const isTeamOnline = async (companyId) => (await userIdsIn(rooms.staff(companyId))).size > 0;
+const onlineStaffIds = (companyId) => userIdsIn(rooms.staff(companyId));
 const isViewing = async (userId, conversationId) =>
   (await userIdsIn(rooms.conversation(conversationId))).has(String(userId));
 

@@ -1,3 +1,5 @@
+const { isHome } = require('../companies/company.model');
+
 // What other people in a conversation may see.
 const publicUser = (user) =>
   user && { id: user.id, name: user.displayName, role: user.role, avatarUrl: user.avatarUrl ?? null };
@@ -17,6 +19,8 @@ const staffUser = (user) =>
 // What people see about themselves. Load the user with +password for hasPassword.
 const ownUser = (user) => ({
   ...staffUser(user),
+  // Admins of the company that runs Baatein also look after the other companies.
+  home: user.isStaff && isHome(user.company),
   username: user.username ?? null,
   hasPassword: Boolean(user.password),
   providers: user.identities.map((identity) => identity.provider),

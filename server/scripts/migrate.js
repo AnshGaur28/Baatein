@@ -3,9 +3,11 @@
 const mongoose = require('mongoose');
 const env = require('../src/config/env');
 const { User } = require('../src/modules/users/user.model');
-const Settings = require('../src/modules/settings/settings.model');
+const { Company } = require('../src/modules/companies/company.model');
+const { adoptExisting } = require('../src/modules/companies/adoptExisting');
 const models = [
   User,
+  Company,
   require('../src/modules/auth/session.model'),
   require('../src/modules/auth/oneTimeToken.model'),
   require('../src/modules/conversations/conversation.model').Conversation,
@@ -51,7 +53,7 @@ async function migrateUsers() {
 
 // The app was called Chatapp before. A name an admin chose stays as it is.
 async function renameApp() {
-  const { modifiedCount } = await Settings.collection.updateOne(
+  const { modifiedCount } = await mongoose.connection.db.collection('settings').updateOne(
     { _id: 'workspace', companyName: 'Chatapp' },
     { $set: { companyName: 'Baatein' } },
   );
@@ -63,6 +65,7 @@ async function main() {
   const { customers, sharedEmails } = await migrateUsers();
   console.log(`Users updated: ${customers}, email addresses that were used more than once: ${sharedEmails}`);
   if (await renameApp()) console.log('The default company name is now Baatein');
+  console.log(`Given to the first company: ${await adoptExisting()}`);
   for (const model of models) await model.createIndexes();
   console.log('Indexes are up to date');
 }

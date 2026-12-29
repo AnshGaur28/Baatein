@@ -6,10 +6,13 @@ const redis = require('./config/redis');
 const alerts = require('./lib/alerts');
 const { createApp } = require('./app');
 const { createRealtime } = require('./realtime/server');
+const { adoptExisting } = require('./modules/companies/adoptExisting');
 const notifications = require('./modules/notifications/notification.service');
 
 // ECS stops a container 30 seconds after asking, so finish before that.
 const SHUTDOWN_LIMIT_MS = 20_000;
+
+const OLD_VERSION_GONE_MS = 2 * 60 * 1000;
 
 async function start() {
   await mongoose.connect(env.MONGO_URI, {
@@ -17,6 +20,12 @@ async function start() {
     // In production scripts/migrate.js creates the indexes during a deploy.
     autoIndex: env.NODE_ENV !== 'production',
   });
+
+  await adoptExisting();
+  // Once more when the version that this one replaces has surely stopped.
+  setTimeout(() => {
+    adoptExisting().catch((error) => logger.error({ err: error }, 'could not assign old data to a company'));
+  }, OLD_VERSION_GONE_MS).unref();
 
   let shuttingDown = false;
   const server = http.createServer(createApp({ isShuttingDown: () => shuttingDown }));

@@ -38,6 +38,7 @@ Built with React, Express, Socket.IO and MongoDB. Ready to run on AWS with Terra
 - Conversations per day, typical time to the first reply and ratings, per team and per agent.
 - Company name, welcome message and saved replies.
 - A chat bubble for other websites, see below.
+- Several companies in one installation, each with its own team, websites and chats. The company that runs Baatein adds them and looks after their plans, but cannot read their chats.
 
 Light and dark mode, and every screen works on a phone.
 

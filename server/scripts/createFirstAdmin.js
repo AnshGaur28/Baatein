@@ -6,6 +6,7 @@ const schemas = require('../src/modules/auth/auth.schemas');
 const { hashPassword } = require('../src/modules/auth/auth.service');
 const { revokeUserSessions } = require('../src/modules/auth/token.service');
 const { User } = require('../src/modules/users/user.model');
+const { HOME } = require('../src/modules/companies/company.model');
 const { parse } = require('../src/lib/validate');
 
 async function main() {
@@ -15,10 +16,10 @@ async function main() {
   const { password } = parse(schemas.changePassword, { password: ADMIN_PASSWORD });
 
   await mongoose.connect(env.MONGO_URI);
-  const user = (await User.findOne({ email }).select('+password')) ?? new User({ email });
+  const user = (await User.findOne({ email }).select('+password')) ?? new User({ email, company: HOME });
   if (user.role === 'admin' && user.password) return console.log('The admin already exists');
   // Somebody else may have signed up with this address, so their login must end.
-  user.set({ role: 'admin', password: await hashPassword(password), emailVerified: true, disabledAt: undefined });
+  user.set({ role: 'admin', company: HOME, password: await hashPassword(password), emailVerified: true, disabledAt: undefined });
   user.name ||= email.split('@')[0];
   await user.save();
   await revokeUserSessions(user._id);

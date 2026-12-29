@@ -18,19 +18,17 @@ after(() => app.stop());
 
 const run = (secret = JOBS_SECRET) =>
   supertest(app.url).post('/api/v1/jobs/plan-check').set('authorization', `Bearer ${secret}`);
-const form = (name, daysLeft, changes) => ({
-  name,
-  origins: ['https://shop.example'],
-  colour: '#aa3311',
-  greeting: 'Hi',
-  position: 'right',
-  enabled: true,
+const plan = (daysLeft) => ({
   plan: 'monthly',
   ownerEmail: 'Asha@Example.com',
   paidUntil: plans.addDays(DAY, daysLeft),
-  ...changes,
 });
-const add = async (...args) => (await admin.post('/admin/websites', form(...args)).expect(201)).body;
+async function add(name, daysLeft, changes) {
+  const form = { origins: ['https://shop.example'], colour: '#aa3311', greeting: 'Hi', position: 'right', enabled: true };
+  const { body } = await admin.post('/admin/websites', { ...form, name, ...changes }).expect(201);
+  if (daysLeft !== null) await admin.put(`/admin/websites/${body.id}/plan`, plan(daysLeft)).expect(200);
+  return body;
+}
 
 async function subjects() {
   app.emails.length = 0;
@@ -51,7 +49,7 @@ test('the owner gets one email before a plan ends, one when it has ended and one
   await add('In its extra days', -1);
   await add('Over', -8);
   await add('Has time', 8);
-  await add('Never ends', 0, { plan: 'none' });
+  await add('Never ends', null);
   await add('Switched off', 0, { enabled: false });
 
   assert.deepEqual(await subjects(), [
@@ -61,7 +59,7 @@ test('the owner gets one email before a plan ends, one when it has ended and one
   ]);
   assert.deepEqual(await subjects(), [], 'the next run repeats nothing');
 
-  await admin.put(`/admin/websites/${shop.id}`, form('Ends soon', -1)).expect(200);
+  await admin.put(`/admin/websites/${shop.id}/plan`, plan(-1)).expect(200);
   assert.deepEqual(await subjects(), ['The plan of Ends soon has ended']);
   await admin.post(`/admin/websites/${shop.id}/extend`).expect(200);
   assert.deepEqual(await subjects(), []);

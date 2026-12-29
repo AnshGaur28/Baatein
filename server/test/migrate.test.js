@@ -15,7 +15,12 @@ test('a version 1 database is converted, twice without harm', async () => {
     { username: 'cara', role: 'client', email: 'Cara@Example.com', mobile: 9876543210, SID: 'x', messages: [], closed: false },
     { username: 'cara again', role: 'client', email: 'cara@example.com ', mobile: 9876543211 },
   ]);
-  await client.db().collection('settings').insertOne({ _id: 'workspace', companyName: 'Chatapp' });
+  await client.db().collection('settings').insertOne({
+    _id: 'workspace',
+    companyName: 'Chatapp',
+    savedReplies: [{ title: 'Hi', body: 'Hello' }],
+  });
+  await client.db().collection('websites').insertOne({ name: 'Dukaan', key: 'public', secret: 'kept' });
 
   const env = { PATH: process.env.PATH, MONGO_URI: uri, JWT_SECRET: 'x'.repeat(32), APP_URL: 'http://localhost' };
   // Not spawnSync: the database runs in this process and would be blocked.
@@ -44,7 +49,15 @@ test('a version 1 database is converted, twice without harm', async () => {
   assert.equal(cara.email, undefined);
   assert.equal(cara.legacyEmail, 'cara@example.com');
   assert.equal(again.email, 'cara@example.com');
-  assert.equal((await client.db().collection('settings').findOne()).companyName, 'Baatein');
+
+  // Everything from before there were companies belongs to the first one.
+  const companies = await client.db().collection('companies').find().toArray();
+  assert.equal(companies.length, 1);
+  assert.equal(companies[0].name, 'Baatein');
+  assert.deepEqual(companies[0].savedReplies, [{ title: 'Hi', body: 'Hello' }]);
+  const website = await client.db().collection('websites').findOne();
+  for (const { company } of [boss, cara, again, website]) assert.deepEqual(company, companies[0]._id);
+  assert.equal(website.secret, 'kept');
 
   const byName = await run('setAdminPassword.js', ['boss'], 'long enough password\n');
   assert.equal(byName.status, 0, byName.stderr);

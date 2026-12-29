@@ -7,7 +7,11 @@ const oneTimeTokenSchema = new mongoose.Schema(
     tokenHash: { type: String, required: true, unique: true },
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     email: { type: String, required: true, lowercase: true },
+    // Only for invites.
+    company: { type: mongoose.Schema.Types.ObjectId, ref: 'Company' },
     role: { type: String, enum: ['agent', 'admin'] },
+    // Whoever opens it did not have to get the email.
+    linkShown: Boolean,
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     expiresAt: { type: Date, required: true },
   },

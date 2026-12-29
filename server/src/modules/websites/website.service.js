@@ -3,6 +3,14 @@ const plans = require('./plan');
 const { randomToken } = require('../../lib/crypto');
 const { badRequest, notFound } = require('../../lib/errors');
 
+const planView = (website) => ({
+  plan: website.plan,
+  paidUntil: website.paidUntil ?? null,
+  ownerEmail: website.ownerEmail ?? null,
+  planStatus: plans.statusOf(website),
+  worksUntil: plans.worksUntil(website),
+});
+
 const adminView = (website) => ({
   id: website.id,
   name: website.name,
@@ -12,11 +20,7 @@ const adminView = (website) => ({
   greeting: website.greeting,
   position: website.position,
   enabled: website.enabled,
-  plan: website.plan,
-  paidUntil: website.paidUntil ?? null,
-  ownerEmail: website.ownerEmail ?? null,
-  planStatus: plans.statusOf(website),
-  worksUntil: plans.worksUntil(website),
+  ...planView(website),
 });
 
 const found = (website) => {
@@ -24,16 +28,21 @@ const found = (website) => {
   return website;
 };
 
-const list = async () => (await Website.find().sort({ name: 1 })).map(adminView);
+const list = async (company) => (await Website.find({ company }).sort({ name: 1 })).map(adminView);
 
 // For the filter of the inbox, also with websites that are switched off.
-const names = async () => (await Website.find().sort({ name: 1 })).map(({ id, name }) => ({ id, name }));
+const names = async (company) =>
+  (await Website.find({ company }).sort({ name: 1 })).map(({ id, name }) => ({ id, name }));
 
-const create = async (input) =>
-  adminView(await Website.create({ ...input, key: randomToken(12), secret: randomToken() }));
+const create = async (company, input) =>
+  adminView(await Website.create({ ...input, company, key: randomToken(12), secret: randomToken() }));
 
-const update = async (id, input) =>
-  adminView(found(await Website.findByIdAndUpdate(id, { $set: input }, { returnDocument: 'after' })));
+const update = async (company, id, input) =>
+  adminView(found(await Website.findOneAndUpdate({ _id: id, company }, { $set: input }, { returnDocument: 'after' })));
+
+// Plans are up to the company that runs Baatein, for the websites of every company.
+const setPlan = async (id, plan) =>
+  adminView(found(await Website.findByIdAndUpdate(id, { $set: plan }, { returnDocument: 'after' })));
 
 async function extendPlan(id) {
   const website = found(await Website.findById(id));
@@ -42,11 +51,11 @@ async function extendPlan(id) {
   return adminView(await website.save());
 }
 
-const getSecret = async (id) => found(await Website.findById(id).select('+secret')).secret;
+const getSecret = async (company, id) => found(await Website.findOne({ _id: id, company }).select('+secret')).secret;
 
-async function replaceSecret(id) {
+async function replaceSecret(company, id) {
   const secret = randomToken();
-  found(await Website.findByIdAndUpdate(id, { $set: { secret } }));
+  found(await Website.findOneAndUpdate({ _id: id, company }, { $set: { secret } }));
   return secret;
 }
 
@@ -66,4 +75,4 @@ async function pageOf(websiteId, page) {
   return { url: `${url.origin}${url.pathname}`, title: page.title };
 }
 
-module.exports = { list, names, create, update, extendPlan, getSecret, replaceSecret, findByKey, pageOf };
+module.exports = { planView, list, names, create, update, setPlan, extendPlan, getSecret, replaceSecret, findByKey, pageOf };

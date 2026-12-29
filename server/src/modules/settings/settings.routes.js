@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const { z } = require('zod');
 const settingsService = require('./settings.service');
+const { HOME } = require('../companies/company.model');
 const oauthService = require('../auth/oauth/oauth.service');
 const presence = require('../../realtime/presence');
 const { authenticate, requireStaff, requireAdmin } = require('../../middleware/authenticate');
@@ -24,18 +25,18 @@ const router = Router();
 // What the app needs before anybody signs in.
 router.get('/public/config', async (_req, res) => {
   const [{ companyName, welcomeMessage }, teamOnline] = await Promise.all([
-    settingsService.get(),
-    presence.isTeamOnline(),
+    settingsService.get(HOME),
+    presence.isTeamOnline(HOME),
   ]);
   res.json({ companyName, welcomeMessage, teamOnline, socialLogins: oauthService.enabled });
 });
 
-router.get('/settings', authenticate, requireStaff, async (_req, res) => {
-  res.json(await settingsService.get());
+router.get('/settings', authenticate, requireStaff, async (req, res) => {
+  res.json(await settingsService.get(req.user.company));
 });
 
 router.put('/settings', authenticate, requireAdmin, validate({ body: settingsBody }), async (req, res) => {
-  res.json(await settingsService.update(req.input.body));
+  res.json(await settingsService.update(req.user.company, req.input.body));
 });
 
 module.exports = router;

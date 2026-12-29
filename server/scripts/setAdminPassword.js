@@ -9,6 +9,7 @@ const schemas = require('../src/modules/auth/auth.schemas');
 const { hashPassword } = require('../src/modules/auth/auth.service');
 const { revokeUserSessions } = require('../src/modules/auth/token.service');
 const { User } = require('../src/modules/users/user.model');
+const { HOME } = require('../src/modules/companies/company.model');
 const { parse } = require('../src/lib/validate');
 
 async function main() {
@@ -23,8 +24,9 @@ async function main() {
   const { password } = parse(schemas.changePassword, { password: answer });
 
   await mongoose.connect(env.MONGO_URI);
-  const user = (await User.findOne(login)) ?? new User(login);
+  const user = (await User.findOne(login)) ?? new User({ ...login, company: HOME });
   if (user.isNew && !byEmail) throw new Error(`There is no user called ${identifier}`);
+  if (!user.isStaff) user.company = HOME;
   user.set({ role: 'admin', password: await hashPassword(password), disabledAt: undefined });
   if (byEmail) user.emailVerified = true;
   user.name ||= identifier.split('@')[0];

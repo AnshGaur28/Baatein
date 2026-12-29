@@ -11,7 +11,7 @@ function start(io) {
   });
 
   events.on('conversation.changed', ({ conversation }) => {
-    io.to(rooms.STAFF).emit('conversation:updated', forStaff(conversation));
+    io.to(rooms.staff(conversation.company)).emit('conversation:updated', forStaff(conversation));
     io.to(rooms.user(conversation.customer.id)).emit('conversation:updated', forCustomer(conversation));
   });
 

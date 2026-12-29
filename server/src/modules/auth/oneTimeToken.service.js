@@ -8,7 +8,7 @@ const LIFETIME = { 'verify-email': 24 * HOUR, 'reset-password': HOUR, invite: 7 
 // A new link replaces older ones for the same purpose and address.
 async function issue(purpose, fields) {
   const token = randomToken();
-  await OneTimeToken.deleteMany({ purpose, email: fields.email });
+  await OneTimeToken.deleteMany({ purpose, email: fields.email, ...(fields.company && { company: fields.company }) });
   const record = await OneTimeToken.create({
     ...fields,
     purpose,
